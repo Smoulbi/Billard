@@ -1,8 +1,8 @@
-# FRAME v0.96 — projet complet
+# FRAME v0.97 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 0.96 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 0.97 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -563,3 +563,7 @@ Les collisions entre deux billes libres en vol échangent désormais mouvement e
 La bille de tête est désormais sur la mouche de pied, à 63,5 cm du centre de cette table de 2,54 m. La v0.95 la plaçait à 49 cm. La remise sur mouche et la visée du test de calibration utilisent la même coordonnée.
 
 Comparaison sur 20 triangles de huit (générateur des tests de rack, graines 1 à 20), blanche à x = −0,76 m et z = 0, frappe horizontale centrée à 100 %, bandes de référence v0.69, pas de 1/240 s. À l’arrêt, le quart de table côté triangle contient en moyenne 3,80 billes de couleur contre 1,55 auparavant. Le nombre moyen de billes empochées passe de 0,90 à 0,25. Ces chiffres décrivent ce tir simulé et ne constituent pas une mesure sur table réelle.
+
+## Version 0.97 — transmission du choc à la casse
+
+Au huit et au neuf, les billes voisines se touchent dans le rack. Une petite variation d’alignement (±0,5°, choix de simulation) porte sur toute la formation. Le test de casse suit la composante de vitesse vers le joueur avant le premier contact avec une bande sur une frappe pleine, centrée et à puissance maximale. Ses seuils contrôlent une régression numérique ; ils ne sont pas des vitesses mesurées sur une table réelle.

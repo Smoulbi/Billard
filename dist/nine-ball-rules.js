@@ -1,4 +1,4 @@
-import {imperfectRack} from './rack.js?v=0.96';
+import {tightRack} from './rack.js?v=0.97';
 // Nine-ball rotation: lowest ball first, any legal pot continues, legal nine wins.
 export function newNineBallMatch({breaker=0}={}) {
   return {mode:'nine',callPocket:false,current:breaker,breaker,groups:[null,null],
@@ -6,7 +6,7 @@ export function newNineBallMatch({breaker=0}={}) {
     fouls:[0,0],pushOutAvailable:false,lastResult:null};
 }
 export function nineBallRack(radius,random=Math.random) {
-  return imperfectRack([1,2,3,2,1],[1,2,3,4,9,5,6,7,8],radius,random);
+  return tightRack([1,2,3,2,1],[1,2,3,4,9,5,6,7,8],radius,random);
 }
 export function adjudicateNineBall(state,shot) {
   if(!['break','playing'].includes(state.phase))throw new Error('Aucun tir ne peut être arbitré dans cet état.');

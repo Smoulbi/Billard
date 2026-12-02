@@ -348,7 +348,7 @@ export function resolveBallCollision(a, b) {
   const nz = length > 1e-12 ? dz / length : 0;
 
   const overlap = Math.max(0, diameter - length);
-  if (overlap > 0) {
+  if (overlap > 1e-14) { // Ignore roundoff between touching rack neighbours.
     a.x -= nx * (overlap + 1e-8) * 0.5;
     a.z -= nz * (overlap + 1e-8) * 0.5;
     b.x += nx * (overlap + 1e-8) * 0.5;
@@ -427,7 +427,7 @@ export function resolveSimultaneousBallContacts(balls, firstA, firstB) {
       const a=active[c.i],b=active[c.j];
       const dx=b.x-a.x,dz=b.z-a.z,distance=Math.hypot(dx,dz);
       const indentation=diameter-distance;
-      if(indentation<=0){c.touching=false;continue;}
+      if(indentation<=1e-14){c.touching=false;continue;}
       const nx=distance>1e-12?dx/distance:1;
       const nz=distance>1e-12?dz/distance:0;
       const relativeNormal=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;

@@ -1,13 +1,13 @@
 import {createGameMenu,playerBallState} from './game-menu.js?v=0.83';
 import {createImpactAudio} from './impact-audio.js?v=0.82';
-import {ShotReplay} from './shot-replay.js?v=0.96';
+import {ShotReplay} from './shot-replay.js?v=0.97';
 import {railCutawayForView} from './rail-visibility.js?v=0.88';
-import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=0.96';
+import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=0.97';
 import {createAimSmoothing,resetAimSmoothing,queueAimMovement,stepAimSmoothing} from './aim-smoothing.js?v=0.61';
 import {spinContactPoint,moveSpinTarget} from './spin-target.js';
 import {createMouseStroke,moveMouseStroke,strokeSensitivityGain} from './mouse-stroke.js?v=0.60';
 import {shotCameraProgress,SHOT_CAMERA_DURATION,SHOT_CAMERA_DELAY} from './shot-camera-transition.js';
-import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=0.96';
+import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=0.97';
 import {createFirstPersonView,resetFirstPersonAim,adjustFirstPersonHeight,freezeFirstPersonShot,currentFirstPersonPose} from './first-person-camera.js?v=0.61';
 import * as THREE from './vendor/three.module.js';
 import {configureSceneLighting} from './scene-lighting.js?v=0.72';
@@ -15,15 +15,15 @@ import {createCueModel} from './cue-model.js?v=0.75';
 import {createCueMaterials} from './cue-materials.js?v=0.75';
 import {FOOT_SPOT_X, LENGTH, WIDTH, RADIUS, CORNER_CUT, SIDE_CUT, getPockets,
   getCushionSegments, makePhysicsBody, getCueImpact, strikeBall, stopBall,
-  simulatePhysics} from './physics.js?v=0.96';
-import {getLabScenario, ShotTelemetry} from './lab.js?v=0.96';
+  simulatePhysics} from './physics.js?v=0.97';
+import {getLabScenario, ShotTelemetry} from './lab.js?v=0.97';
 import {powerToCueSpeed} from './power.js';
 import {HEAD_STRING_X, clampBreakPosition, canPlaceBreakCue,
-  clampFreePosition, canPlaceFreeCue} from './placement.js?v=0.96';
+  clampFreePosition, canPlaceFreeCue} from './placement.js?v=0.97';
 import {newEightBallMatch,adjudicateEightBall,resolveEightBallDecision,
   eightBallVictoryPresentation,groupOf} from './eight-ball-rules.js?v=0.91';
-import {predictTrajectory} from './trajectory.js?v=0.96';
-import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=0.96';
+import {predictTrajectory} from './trajectory.js?v=0.97';
+import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=0.97';
 import {panCameraTarget,zoomCamera,isCameraSettingsShortcut} from './camera-controls.js?v=0.88';
 import {isFullscreenShortcut,toggleSceneFullscreen,requestSceneFullscreen} from './fullscreen.js?v=0.88';
 import {pocketCollectorRadii,

@@ -4,7 +4,7 @@ import {trainingLayout,createTrainingSession,recordTrainingChange,undoTrainingCh
 import {RADIUS,makePhysicsBody,simulatePhysics,strikeBall} from '../dist/physics.js';
 const seeded=seed=>()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/2**32;};
 
-test('1000 seeded eight and nine racks keep microscopic gaps without overlaps',()=>{
+test('1000 seeded eight and nine racks have touching neighbours without overlaps',()=>{
   for(const kind of ['eight','nine'])for(let seed=0;seed<1000;seed++){
     const rack=trainingLayout(kind,seeded(seed)).slice(1);
     assert.equal(rack[0].x,.635);assert.equal(rack[0].z,0);
@@ -14,9 +14,8 @@ test('1000 seeded eight and nine racks keep microscopic gaps without overlaps',(
       assert.ok(gap>=-1e-15,`${kind} seed ${seed}: overlap`);
       if(gap<.001)gaps.push(gap);
     }
-    assert.ok(gaps.length>=rack.length-1);
-    assert.ok(Math.max(...gaps)<=4*RADIUS*.001+1e-15);
-    assert.ok(Math.max(...gaps)-Math.min(...gaps)>1e-6,'gaps vary within a rack');
+    assert.equal(gaps.length,kind==='eight'?30:16);
+    assert.ok(gaps.every(gap=>Math.abs(gap)<1e-14));
   }
 });
 test('new formations vary, while a seed and undo/redo retain exact positions',()=>{
@@ -53,5 +52,20 @@ test('new eight and nine racks disperse under an actual break without exhausting
     const moved=balls.slice(1).filter((b,i)=>!b.active||Math.hypot(b.x-layout[i+1].x,b.z-layout[i+1].z)>.1).length;
     assert.ok(moved>=balls.length-3,`${kind} seed ${seed}: only ${moved} balls dispersed`);
     assert.ok(balls.every(b=>Number.isFinite(b.x)&&Number.isFinite(b.z)));
+  }
+});
+
+test('a square full-power break transmits the impact without excessive recoil before the first rail',()=>{
+  for(const kind of ['eight','nine'])for(const alignment of [0,.5,.99]){
+    const balls=trainingLayout(kind,()=>alignment).map(b=>makePhysicsBody(b.num,b.x,b.z));
+    strikeBall(balls[0],{x:1,z:0},12);
+    let rail=false,hit=false,peak=0;
+    for(let step=0;step<120&&!rail;step++){
+      simulatePhysics(balls,1/240,{cushionModel:'reference-v069',
+        onCollision:()=>{hit=true;},onCushion:()=>{rail=true;}});
+      if(!rail)for(const ball of balls.slice(1))peak=Math.max(peak,-ball.vx);
+    }
+    assert.ok(hit&&rail);
+    assert.ok(peak<(kind==='eight'?.7:.1),kind+' recoil: '+peak);
   }
 });
