@@ -1,8 +1,8 @@
-# FRAME v0.95 — projet complet
+# FRAME v0.96 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 0.95 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 0.96 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -557,3 +557,9 @@ La recherche approfondie sur le frottement en vol est dans [FROTTEMENT_EN_VOL_v0
 ## Version 0.95 — frottement des billes en vol
 
 Les collisions entre deux billes libres en vol échangent désormais mouvement et rotation via un frottement 3D limité à l’arrêt du glissement. Quand une bille est soutenue par le tapis, seule la composante tangentielle horizontale découplée du support est ajoutée ; le traitement des contacts simultanés reste approximatif. La correction des petits chevauchements ne relève plus artificiellement une bille pour la séparer d’une bille au sol. Le modèle de frottement et les coefficients restent à confronter à des mesures de chocs aériens.
+
+## Version 0.96 — position du triangle à la casse
+
+La bille de tête est désormais sur la mouche de pied, à 63,5 cm du centre de cette table de 2,54 m. La v0.95 la plaçait à 49 cm. La remise sur mouche et la visée du test de calibration utilisent la même coordonnée.
+
+Comparaison sur 20 triangles de huit (générateur des tests de rack, graines 1 à 20), blanche à x = −0,76 m et z = 0, frappe horizontale centrée à 100 %, bandes de référence v0.69, pas de 1/240 s. À l’arrêt, le quart de table côté triangle contient en moyenne 3,80 billes de couleur contre 1,55 auparavant. Le nombre moyen de billes empochées passe de 0,90 à 0,25. Ces chiffres décrivent ce tir simulé et ne constituent pas une mesure sur table réelle.

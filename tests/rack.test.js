@@ -7,7 +7,7 @@ const seeded=seed=>()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return see
 test('1000 seeded eight and nine racks keep microscopic gaps without overlaps',()=>{
   for(const kind of ['eight','nine'])for(let seed=0;seed<1000;seed++){
     const rack=trainingLayout(kind,seeded(seed)).slice(1);
-    assert.equal(rack[0].x,.49);assert.equal(rack[0].z,0);
+    assert.equal(rack[0].x,.635);assert.equal(rack[0].z,0);
     const gaps=[];
     for(let i=0;i<rack.length;i++)for(let j=0;j<i;j++){
       const gap=Math.hypot(rack[i].x-rack[j].x,rack[i].z-rack[j].z)-2*RADIUS;

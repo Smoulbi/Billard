@@ -15,6 +15,7 @@ import {pocketReferenceGeometry,pocketApertureClearance,
 export const CUSHION_MODELS=Object.freeze([
   'empirical','compliant','compliant-tuned','coupled-3d','coupled-v021','coupled-v068','reference-v069']);
 export const LENGTH = 1.27;
+export const FOOT_SPOT_X = LENGTH / 2;
 export const WIDTH = 0.635;
 export const RADIUS = 0.028575;
 export const CORNER_CUT = 0.0808;

@@ -1,4 +1,4 @@
-import {RADIUS} from './physics.js?v=0.95';
+import {RADIUS} from './physics.js?v=0.96';
 // Record the actual simulated motion, rather than running the shot a second time.
 export class ShotReplay {
   constructor(balls,metadata={}) {

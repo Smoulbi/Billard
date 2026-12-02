@@ -1,11 +1,11 @@
-import {RADIUS, makePhysicsBody, resolveBallCollision, simulatePhysics,
-  strikeBall, isMoving} from './physics.js?v=0.95';
+import {FOOT_SPOT_X, RADIUS, makePhysicsBody, resolveBallCollision, simulatePhysics,
+  strikeBall, isMoving} from './physics.js?v=0.96';
 import {powerToCueSpeed} from './power.js';
 import {PUBLISHED_COLLISIONS, MATHAVAN_2009_PDF,
   measurePostSlipCollision, measureRailRebound, measurePostSlideRailRebound,
   measurePoolObliqueRailRebound,measureQualifiedPoolRebound,
   measureRollingDeceleration,
-  publishedCushionFit} from './experimental.js?v=0.95';
+  publishedCushionFit} from './experimental.js?v=0.96';
 import {CUSHION_PROFILES,TUM_POOL_RAIL,poolRailReference} from './cushion-profiles.js';
 
 // The original 14 cases are analytical limits or diagnostic simulations, not
@@ -123,13 +123,14 @@ function clothDistance() {
 function breakSpread(test,cushionModel='empirical') {
   const balls=[makePhysicsBody(0,-0.93,test.z)];
   for(let row=0,num=1;row<5;row++)for(let j=0;j<=row;j++) {
-    const x=0.49+row*(Math.sqrt(3)*RADIUS+0.00006);
+    const x=FOOT_SPOT_X+row*(Math.sqrt(3)*RADIUS+0.00006);
     const z=(j-row/2)*(2*RADIUS+0.00012);
     balls.push(makePhysicsBody(num++,x,z));
   }
   const start=balls.slice(1).map(b=>({x:b.x,z:b.z}));
-  const length=Math.hypot(1.42,-test.z);
-  strikeBall(balls[0],{x:1.42/length,z:-test.z/length},powerToCueSpeed(100));
+  const dx=FOOT_SPOT_X-balls[0].x;
+  const length=Math.hypot(dx,-test.z);
+  strikeBall(balls[0],{x:dx/length,z:-test.z/length},powerToCueSpeed(100));
   for(let i=0;i<180;i++)simulatePhysics(balls,STEP,{cushionModel});
   return balls.slice(1).filter((b,i)=>Math.hypot(b.x-start[i].x,b.z-start[i].z)>=0.2).length;
 }
