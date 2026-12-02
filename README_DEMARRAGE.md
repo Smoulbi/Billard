@@ -1,8 +1,8 @@
-# FRAME v0.97 — projet complet
+# FRAME v0.98 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 0.97 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 0.98 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -567,3 +567,15 @@ Comparaison sur 20 triangles de huit (générateur des tests de rack, graines 1 
 ## Version 0.97 — transmission du choc à la casse
 
 Au huit et au neuf, les billes voisines se touchent dans le rack. Une petite variation d’alignement (±0,5°, choix de simulation) porte sur toute la formation. Le test de casse suit la composante de vitesse vers le joueur avant le premier contact avec une bande sur une frappe pleine, centrée et à puissance maximale. Ses seuils contrôlent une régression numérique ; ils ne sont pas des vitesses mesurées sur une table réelle.
+
+## Version 0.98 — casse avec micro-espaces et comparaison vidéo
+
+Le huit et le neuf utilisent de nouveau les micro-espaces aléatoires de la v0.96 en match et en entraînement. La pointe reste sur la mouche. Le rack parfaitement serré sert au test de référence. Le diamètre d’une bille est de 57,15 mm ; le jeu entre voisines dans le générateur est compris entre 0 et environ 0,114 mm. Cette plage est un choix de simulation.
+
+Pour reproduire l’étude de sortie du triangle au huit, exécuter `node scripts/study-break-opening.mjs`. L’ordre des sorties est pointe, noire, deuxième rang gauche et droit, puis coins arrière gauche et droit (gauche et droite dans l’image, pointe en haut). Le script mesure le déplacement depuis le départ lorsque la pointe s’est écartée d’un puis de cinq diamètres. Il essaie trois vitesses, cherche sur une grille le décalage de visée qui approche la direction observée pour une formation, puis examine douze autres formations. La blanche part de l’axe avec une frappe horizontale centrée. La vitesse réelle, l’effet et la ligne d’arrivée du coup filmé sont imparfaitement connus.
+
+Sur le plan rapproché ramené à 400 pixels de large, le diamètre apparent est voisin de 25 pixels. À 3,08 s, la pointe est près de (201,70), la noire de (201,111), les coins de (150,157) et (253,157). À 3,16 s, la pointe est près de (224,62) et les coins de (123,205) et (271,188). À 3,48 s la pointe est près de (318,18), la noire de (208,125), et les deux billes du deuxième rang près de (194,90) et (253,104), contre (189,90) et (213,90) au départ. Ces lectures manuelles sont approximatives à quelques pixels. Source : [Tima Miroshnichenko, plan rapproché](https://www.pexels.com/video/snooker-balls-spreading-on-a-pool-table-6253870/).
+
+À la marque d’un diamètre, les coins parcourent environ 2,2 et 1,4 diamètres dans la vidéo, contre des médianes d’environ 0,2 à 0,3 et 1,1 à 1,7 dans ces essais. À cinq diamètres, la noire filmée a parcouru environ 0,6 diamètre ; les médianes simulées vont de 0,27 à 1,07. L’accord directionnel sur la pointe reste partiel (environ 114° filmés, 121–122° simulés). Ces tirs ne suffisent pas à identifier un paramètre de contact.
+
+Sur le plan large, la bille rouge de coin touche la petite bande vers 9,17 s puis la grande bande vers 9,57 s. Le rapport longitudinal d’environ 0,7 relevé sur la petite bande ne s’applique pas directement au second choc oblique. Sur une autre trajectoire rouge, un ajustement quadratique du centre coloré, dans une copie 660 × 372, donne 28 à 30 pixels/s² de ralentissement selon la fenêtre retenue entre 12,10 et 13,75 s. La cadence de lecture et la distorsion optique limitent la conversion en décélération réelle. Source : [plan large à 49 images/s](https://github.com/fronay/trackballz/blob/master/break2.mp4).

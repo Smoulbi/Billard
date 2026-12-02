@@ -10,10 +10,9 @@ test('training starts with a cue ball and offers complete distinct eight and nin
     const positions=trainingLayout(kind);
     assert.equal(positions.length,count);assert.equal(new Set(positions.map(b=>b.num)).size,count);
     for(let i=0;i<positions.length;i++)for(let j=0;j<i;j++)
-      assert.ok(Math.hypot(positions[i].x-positions[j].x,positions[i].z-positions[j].z)>=2*RADIUS-1e-14);
+      assert.ok(Math.hypot(positions[i].x-positions[j].x,positions[i].z-positions[j].z)>=2*RADIUS);
   }
-  const eight=trainingLayout('eight').find(b=>b.num===8);
-  assert.ok(Math.abs(Math.hypot(eight.x-.635,eight.z)-2*Math.sqrt(3)*RADIUS)<1e-14);
+  assert.ok(Math.abs(trainingLayout('eight').find(b=>b.num===8).x-(.635+2*Math.sqrt(3)*RADIUS*1.001))<=RADIUS*.001);
   assert.throws(()=>trainingLayout('other'));
 });
 test('training placement rejects pockets, cushions and overlapping white or object balls',()=>{

@@ -1,10 +1,11 @@
+import {tightRack} from '../dist/rack.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {trainingLayout,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from '../dist/training.js';
 import {RADIUS,makePhysicsBody,simulatePhysics,strikeBall} from '../dist/physics.js';
 const seeded=seed=>()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/2**32;};
 
-test('1000 seeded eight and nine racks have touching neighbours without overlaps',()=>{
+test('1000 seeded eight and nine racks keep microscopic gaps without overlaps',()=>{
   for(const kind of ['eight','nine'])for(let seed=0;seed<1000;seed++){
     const rack=trainingLayout(kind,seeded(seed)).slice(1);
     assert.equal(rack[0].x,.635);assert.equal(rack[0].z,0);
@@ -14,8 +15,9 @@ test('1000 seeded eight and nine racks have touching neighbours without overlaps
       assert.ok(gap>=-1e-15,`${kind} seed ${seed}: overlap`);
       if(gap<.001)gaps.push(gap);
     }
-    assert.equal(gaps.length,kind==='eight'?30:16);
-    assert.ok(gaps.every(gap=>Math.abs(gap)<1e-14));
+    assert.ok(gaps.length>=rack.length-1);
+    assert.ok(Math.max(...gaps)<=4*RADIUS*.001+1e-15);
+    assert.ok(Math.max(...gaps)-Math.min(...gaps)>1e-6,'gaps vary within a rack');
   }
 });
 test('new formations vary, while a seed and undo/redo retain exact positions',()=>{
@@ -55,9 +57,12 @@ test('new eight and nine racks disperse under an actual break without exhausting
   }
 });
 
-test('a square full-power break transmits the impact without excessive recoil before the first rail',()=>{
+test('a square full-power break on a frozen reference rack transmits the impact without excessive recoil before the first rail',()=>{
   for(const kind of ['eight','nine'])for(const alignment of [0,.5,.99]){
-    const balls=trainingLayout(kind,()=>alignment).map(b=>makePhysicsBody(b.num,b.x,b.z));
+    const rows=kind==='eight'?[1,2,3,4,5]:[1,2,3,2,1];
+    const numbers=Array.from({length:kind==='eight'?15:9},(_,i)=>i+1);
+    const layout=[{num:0,x:-.76,z:0},...tightRack(rows,numbers,RADIUS,()=>alignment)];
+    const balls=layout.map(b=>makePhysicsBody(b.num,b.x,b.z));
     strikeBall(balls[0],{x:1,z:0},12);
     let rail=false,hit=false,peak=0;
     for(let step=0;step<120&&!rail;step++){

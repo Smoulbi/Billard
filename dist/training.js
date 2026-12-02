@@ -1,7 +1,7 @@
-import {tightRack} from './rack.js?v=0.97';
+import {imperfectRack} from './rack.js?v=0.98';
 import {RADIUS} from './physics.js?v=0.97';
 import {canPlaceSupportedBall} from './placement.js?v=0.97';
-import {nineBallRack} from './nine-ball-rules.js?v=0.97';
+import {nineBallRack} from './nine-ball-rules.js?v=0.98';
 const HISTORY_LIMIT=100;
 
 export function trainingLayout(kind='clear',random=Math.random) {
@@ -10,7 +10,7 @@ export function trainingLayout(kind='clear',random=Math.random) {
   if(kind==='nine')return [cue,...nineBallRack(RADIUS,random)];
   if(kind!=='eight')throw new Error('Configuration inconnue.');
   const sequence=[1,2,9,3,8,10,4,11,5,12,6,13,14,7,15];
-  return [cue,...tightRack([1,2,3,4,5],sequence,RADIUS,random)];
+  return [cue,...imperfectRack([1,2,3,4,5],sequence,RADIUS,random)];
 }
 export function canPlaceTrainingBall(num,x,z,balls) {
   return canPlaceSupportedBall(x,z)&&balls.every(b=>b.num===num||b.active===false||
