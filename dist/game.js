@@ -2,14 +2,15 @@ import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball
 import {createGameMenu,playerBallState} from './game-menu.js?v=0.83';
 import {createImpactAudio} from './impact-audio.js?v=0.82';
 import {ShotReplay} from './shot-replay.js?v=1.02';
-import {railCutawayForView} from './rail-visibility.js?v=0.88';
+import {cushionRings} from './cushion-shape.js?v=1.03';
+import {cueElevation,contactSpin,OUTER_RAIL,CAP_BEVEL} from './cue-clearance.js?v=1.03';
 import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=1.02';
 import {createAimSmoothing,resetAimSmoothing,queueAimMovement,stepAimSmoothing} from './aim-smoothing.js?v=0.61';
 import {spinContactPoint,moveSpinTarget} from './spin-target.js';
 import {createMouseStroke,moveMouseStroke,strokeSensitivityGain} from './mouse-stroke.js?v=0.60';
 import {shotCameraProgress,SHOT_CAMERA_DURATION,SHOT_CAMERA_DELAY} from './shot-camera-transition.js';
 import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=1.02';
-import {createFirstPersonView,resetFirstPersonAim,adjustFirstPersonHeight,freezeFirstPersonShot,currentFirstPersonPose} from './first-person-camera.js?v=0.61';
+import {createFirstPersonView,resetFirstPersonAim,adjustFirstPersonHeight,freezeFirstPersonShot,currentFirstPersonPose} from './first-person-camera.js?v=1.03';
 import * as THREE from './vendor/three.module.js';
 import {configureSceneLighting} from './scene-lighting.js?v=0.99';
 import {createCueModel} from './cue-model.js?v=0.75';
@@ -72,6 +73,7 @@ let cueStyles=readCueStyles(),cueMaterials,activeCueStyle,cueSprite;
 let balls = [];
 let fallingBalls = [];
 let aim = { x: 1, z: 0 };
+let effectiveElevation=0;
 const aimSmoothing=createAimSmoothing(aim);
 let spin = { x: 0, y: 0 };
 let shotCount = 0;
@@ -156,10 +158,8 @@ const brushedAluminium = new THREE.MeshStandardMaterial({color:0x9cabb1,
 const lowerRevealMaterial = new THREE.MeshStandardMaterial({color:0x0a1216,
   roughness:0.62,metalness:0.28});
 const netThread = new THREE.LineBasicMaterial({color:0x526265,transparent:true,opacity:0.21});
-const railVisibilityPlanes=Array.from({length:5},()=>new THREE.Plane(new THREE.Vector3(0,1,0),1e6));
 const SIGHT_OFFSET=.0936625; // WPA §6, 3 11/16 inches from the cushion nose
 const CAP_BOTTOM=0.024;
-const OUTER_RAIL=0.172;
 
 // Deterministic procedural maps prevent image loading and keep the offline
 // simulator self-contained. High-frequency grain is subtle enough not to
@@ -293,28 +293,14 @@ function prism(points, bottom, height, material, bevel=0, holes=[],joinBounds=nu
   mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
 }
 
-// Cross-sections in metres [setback from the nose, height above the cloth].
-// The sloping underside clears the lower hemisphere at nose contact. The
-// short fold at the foot closes the gap at the edge of the cloth mesh.
-// Start at the rear foot so the fan closing each end stays inside the profile.
-const basicCushionProfile=[
-  [.049,-.001],[.0002,0],[.012,.003],[0,NOSE_HEIGHT],
-  [.006,NOSE_HEIGHT+.002],[.040,RAIL_TOP-.001],[.048,RAIL_TOP],[.055,.028]
-];
-const pocketFacingProfile=[
-  [.014,-.001],[.0002,0],[.010,.002],[0,NOSE_HEIGHT],
-  [.002,NOSE_HEIGHT+.001],[.006,RAIL_TOP-.005],[.010,RAIL_TOP-.004],[.014,.033]
-];
 // One closed swept volume per rail. Each corner facing is an extension of the
 // rail's own mesh, sharing ONE common miter ring at each physical jaw.
 // There is no zero-length strip between incompatible profiles at a jaw;
 // adjacent surfaces share the same cross-section vertices.
 function addCushionSweep(stations){
-  const count=basicCushionProfile.length,vertices=[],indices=[];
+  const count=stations[0].length,vertices=[],indices=[];
   const welded=[],unique=new Map();
-  for(const s of stations){
-    const ring=s.points||s.profile.map(([distance,y])=>[
-      s.x+s.nx*distance,y,s.z+s.nz*distance]);
+  for(const ring of stations){
     if(ring.length!==count)throw new Error('Cushion profile mismatch');
     for(const [x,y,z] of ring){
       const key=[x,y,z].map(n=>Math.round(n*1e9)).join(':');
@@ -356,42 +342,6 @@ function addCushionSweep(stations){
   return mesh;
 }
 
-function addContinuousRail(x0,z0,x1,z1,outX,outZ){
-  const faces=getCushionSegments().filter(f=>f.kind==='facing');
-  const matchFace=(x,z)=>faces.find(f=>
-    Math.hypot(f.x0-x,f.z0-z)<1e-8);
-  const start=matchFace(x0,z0),end=matchFace(x1,z1);
-  if(!start||!end)throw new Error('Unconnected rail facing');
-  const stations=[];
-  const facing=(x,z,face)=>{
-    // The collision reference normal is not the extrusion direction of a
-    // rendered facing. Build the visual normal from its actual segment,
-    // choosing the side behind the cushion rather than inside the opening.
-    const dx=face.x1-face.x0,dz=face.z1-face.z0,length=Math.hypot(dx,dz);
-    let nx=-dz/length,nz=dx/length;
-    if(nx*outX+nz*outZ<0){nx=-nx;nz=-nz;}
-    return {x,z,nx,nz,profile:pocketFacingProfile};
-  };
-  const miter=(x,z,face)=>{
-    const f=facing(x,z,face),tx=-outZ,tz=outX;
-    const dot=outX*f.nx+outZ*f.nz,denominator=tx*f.nx+tz*f.nz;
-    if(Math.abs(denominator)<1e-8)throw new Error('Parallel visual rail/facing joint');
-    return {points:basicCushionProfile.map(([distance,y],i)=>{
-      const along=(pocketFacingProfile[i][0]-distance*dot)/denominator;
-      return [x+outX*distance+tx*along,y,z+outZ*distance+tz*along];
-    })};
-  };
-  if(start){
-    stations.push(facing(start.x1,start.z1,start));
-    stations.push(miter(x0,z0,start));
-  }
-  stations.push(miter(x1,z1,end));
-  if(end){
-    stations.push(facing(end.x1,end.z1,end));
-  }
-  return addCushionSweep(stations);
-}
-
 function addShapedBed(bottom,thickness,material){
   // Visual slate is undercut by 2.3 mm beneath the cloth-facing circular lip.
   // Its 3D mesh does not feed the independent physical pocket shelf test.
@@ -415,7 +365,7 @@ function addPocketCasting(p){
     {minX:Math.min(...points.map(q=>q[0])),maxX:Math.max(...points.map(q=>q[0]))}:
     {[p.sx>0?'minX':'maxX']:(p.sx>0?Math.min:Math.max)(...points.map(q=>q[0])),
      [p.sz>0?'minZ':'maxZ']:(p.sz>0?Math.min:Math.max)(...points.map(q=>q[1]))};
-  prism(points,CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM,railMaterial,.007,[],joinBounds);
+  prism(points,CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM,railMaterial,CAP_BEVEL,[],joinBounds);
   if(p.kind==='corner'){
     // A thin, flat graphite plate at the rail TOP, not a tall metallic wall.
     // The dark structural backing below it merges into the black cup liner.
@@ -632,7 +582,6 @@ function makeCornerLeg(x,z,sx,sz) {
 }
 
 function makeTable() {
-  const existingObjects=new Set(scene.children);
   // Regulation 100 × 50 inch playing surface, built as a modern nine-foot tournament table.
   const graphite=createGraphiteMaps();
   for(const material of [woodMaterial,railMaterial,apronMaterial]){
@@ -686,7 +635,7 @@ function makeTable() {
   const shortSightZs=[-.3175,0,.3175];
   for(const sign of [-1,1]) {
     for(const [x0,x1] of [[-LENGTH+CORNER_CUT,-SIDE_CUT],[SIDE_CUT,LENGTH-CORNER_CUT]]) {
-      addContinuousRail(x0,sign*WIDTH,x1,sign*WIDTH,0,sign);
+      addCushionSweep(cushionRings(x0,sign*WIDTH,x1,sign*WIDTH,0,sign));
       const [capX0,capX1]=longRailCapEnds(x0,x1);
       const capSpan=capX1-capX0,capMid=(capX0+capX1)/2;
       const xSights=longSightXs.filter(x=>x>x0+.035&&x<x1-.035);
@@ -695,7 +644,7 @@ function makeTable() {
         [capX1,sign*(WIDTH+RAIL_CAP_INNER_OFFSET)],
         [capX1,sign*(WIDTH+OUTER_RAIL)],
         [capX0,sign*(WIDTH+OUTER_RAIL)]],
-      CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM,railMaterial,.007,
+      CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM,railMaterial,CAP_BEVEL,
       xSights.map(x=>sightDiamond(x,zSight,false,1.1)),{minX:capX0,maxX:capX1});
       for(const x of xSights)addSightInlay(x,zSight);
       // A structural rail core closes the underside beneath the top cap;
@@ -712,13 +661,13 @@ function makeTable() {
         sign*(WIDTH+OUTER_RAIL+.002),lowerRevealMaterial,false);
     }
     const z0=-WIDTH+CORNER_CUT,z1=WIDTH-CORNER_CUT;
-    addContinuousRail(sign*LENGTH,z0,sign*LENGTH,z1,sign,0);
+    addCushionSweep(cushionRings(sign*LENGTH,z0,sign*LENGTH,z1,sign,0));
     const [capZ0,capZ1]=shortRailCapEnds(z0,z1),capWidth=capZ1-capZ0;
     prism([[sign*(LENGTH+RAIL_CAP_INNER_OFFSET),capZ0],
       [sign*(LENGTH+RAIL_CAP_INNER_OFFSET),capZ1],
       [sign*(LENGTH+OUTER_RAIL),capZ1],
       [sign*(LENGTH+OUTER_RAIL),capZ0]],
-    CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM,railMaterial,.007,
+    CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM,railMaterial,CAP_BEVEL,
     shortSightZs.map(z=>sightDiamond(sign*(LENGTH+SIGHT_OFFSET),z,true,1.1)),{minZ:capZ0,maxZ:capZ1});
     for(const z of shortSightZs)addSightInlay(sign*(LENGTH+SIGHT_OFFSET),z,true);
     box(.120,.125,capWidth,sign*(LENGTH+.112),-.0385,
@@ -734,26 +683,6 @@ function makeTable() {
   // integrated into the six rubber volumes above, without any detached ends.
   for(const basket of baskets)addPocketBasket(basket);
   addTableBrand();
-  // Clone table materials so the cue (which shares wood/metal materials) and
-  // the balls never inherit the cutaway. Keep plane counts stable to avoid
-  // shader recompilation each time the player changes camera or aim.
-  const cutawayMaterials=new Map();
-  scene.updateMatrixWorld(true);
-  for(const object of scene.children){
-    if(existingObjects.has(object))continue;
-    object.traverse(mesh=>{
-      if(!mesh.isMesh||new THREE.Box3().setFromObject(mesh).max.y<=.0015)return;
-      const clipped=material=>{
-        if(!cutawayMaterials.has(material)){
-          const copy=material.clone();copy.userData.tableSourceMaterial=material.uuid;
-          copy.clippingPlanes=railVisibilityPlanes;copy.clipIntersection=true;copy.clipShadows=true;
-          cutawayMaterials.set(material,copy);
-        }
-        return cutawayMaterials.get(material);
-      };
-      mesh.material=Array.isArray(mesh.material)?mesh.material.map(clipped):clipped(mesh.material);
-    });
-  }
 }
 
 function placeBall(num,x,z) {
@@ -1123,17 +1052,22 @@ function setPower(value) {
   el.powerValue.textContent=`${power.toLocaleString('fr-FR',{maximumFractionDigits:1})}%`;
   const filled=(power-1)/99*100;
   el.powerSlider.style.background=`linear-gradient(to right,transparent ${filled}%,#35443e ${filled}%),linear-gradient(to right,#a6dd7a 0%,#a6dd7a 60%,#e9ba70 88%,#ea9960 100%)`;
-  updatePowerReadout();
   updateVisuals();
 }
 
 function updatePowerReadout() {
   const power=Number(el.powerSlider.value);
-  const impact=getCueImpact(aim,powerToCueSpeed(power),spin,{elevation:Number(el.elevationSlider.value)});
+  const impact=getCueImpact(aim,powerToCueSpeed(power),spin,{elevation:effectiveElevation});
   const speed=Math.hypot(impact.vx,impact.vz);
   el.powerSpeed.textContent=`${speed.toFixed(1).replace('.',',')} m/s`;
   el.powerMode.textContent=power>=90?'ZONE DE CASSE':power>=75?'COUP PUISSANT':power>=40?'COUP CONTRÔLÉ':'DOSAGE FIN';
   el.powerMode.classList.toggle('break-zone',power>=90);
+}
+
+function adjustElevation(delta){
+  const manual=Number(el.elevationSlider.value);
+  const next=delta<0?Math.floor(effectiveElevation)+1:manual<effectiveElevation?0:manual-1;
+  setElevation(next);
 }
 
 function setElevation(value) {
@@ -1141,7 +1075,6 @@ function setElevation(value) {
   el.elevationSlider.value=String(elevation);
   el.elevationValue.textContent=`${elevation}°`;
   el.elevationSlider.style.background=`linear-gradient(to right,var(--accent) 0%,var(--accent) ${100*elevation/75}%,#35443e ${100*elevation/75}%,#35443e 100%)`;
-  updatePowerReadout();
   updateVisuals();
 }
 
@@ -1257,7 +1190,7 @@ function replayLastShot() {
   el.cushionModel.value=shot.cushionModel||'empirical';
   el.cushionModel.dispatchEvent(new Event('change'));
   prepareLabTable(shot.positions,shot.aim,shot.spin,shot.power,
-    shot.elevation,shot.label,'Configuration reproduite à l’identique.');
+    shot.manualElevation??shot.elevation,shot.label,'Configuration reproduite à l’identique.');
   refreshMatchUI();
   shoot('replay');
 }
@@ -1499,7 +1432,7 @@ function syncTrailLines() {
 
 function trajectoryPreview() {
   const key=[boardRevision,aim.x.toFixed(5),aim.z.toFixed(5),spin.x.toFixed(4),
-    spin.y.toFixed(4),el.powerSlider.value,el.elevationSlider.value,
+    spin.y.toFixed(4),el.powerSlider.value,effectiveElevation,
     el.cushionModel.value].join('/');
   if(key===previewKey)return previewCache;
   const now=performance.now();
@@ -1513,36 +1446,40 @@ function trajectoryPreview() {
   if(previewTimer!==null){clearTimeout(previewTimer);previewTimer=null;}
   previewKey=key;previewLastAt=now;
   previewCache=predictTrajectory(balls,aim,Number(el.powerSlider.value),spin,
-    Number(el.elevationSlider.value),el.cushionModel.value);
+    effectiveElevation,el.cushionModel.value);
   return previewCache;
 }
 
 function updateVisuals() {
   if(gamePaused)pausedViewDirty=true;
   if(replayPlayback)return;
-  if(cameraMode==='first-person'&&camera)updateCamera();
+  const manual=Number(el.elevationSlider.value);
+  const cue=cueGroup&&balls.find(b=>b.num===0);
+  const ready=cue?.active&&!shotActive;
+  const elevation=ready?cueElevation(cue,balls,aim,spin,manual):manual;
+  const automatic=elevation>manual;
   const selectingElevation=powerInputMode==='mouse'&&strokePhase==='spin';
-  el.jumpHint.hidden=shotActive||!el.matchOverlay.hidden||!(selectingElevation||Number(el.elevationSlider.value)>0);
-  el.jumpHint.textContent=`ÉLÉVATION : ${el.elevationSlider.value}°${selectingElevation?' · MOLETTE : INCLINER · S : VALIDER':''}`;
+  const display=String(elevation).replace('.',',')+'°';
+  el.jumpHint.hidden=shotActive||!el.matchOverlay.hidden||!(selectingElevation||manual>0||elevation>=5);
+  el.jumpHint.textContent=`${automatic?'ÉLÉVATION AUTO':'ÉLÉVATION'} · ${display}${selectingElevation?' · MOLETTE POUR INCLINER · S POUR VALIDER':''}`;
+  if(cueGroup){
+    effectiveElevation=elevation;
+    el.elevationValue.textContent=automatic?`${display} AUTO`:display;
+    updatePowerReadout();
+  }
+  if(cameraMode==='first-person'&&camera)updateCamera();
   refreshPlacementUI();
   if(!cueGroup)return;
-  const cue=balls.find(b=>b.num===0);
-  const ready=cue&&cue.active&&!shotActive;
   cueGroup.visible=!!ready;
   spinImpactMarker.visible=!!ready&&powerInputMode==='mouse'&&cameraMode==='first-person'&&strokePhase==='spin'&&document.pointerLockElement===el.gameCanvas;
   aimLine.visible=!!ready&&el.aimAssist.checked;
   deflectionLine.visible=false;
   ghostMarker.visible=false;objectLine.visible=false;
   if(!ready)return;
-  const elevation=Number(el.elevationSlider.value);
   const tilt=elevation*Math.PI/180;
   const impact=getCueImpact(aim,1,spin,{elevation});
-  const contactOffset=spin.x*0.62*RADIUS;
-  cueGroup.position.set(cue.x-aim.z*contactOffset,
-    RADIUS+0.005+spin.y*0.62*RADIUS*Math.cos(tilt)-0.045*Math.sin(tilt),
-    cue.z+aim.x*contactOffset);
   cueGroup.rotation.set(0,-Math.atan2(aim.z,aim.x),-tilt,'YXZ');
-  const contact=spinContactPoint(cue,aim,spin,RADIUS,elevation);
+  const contact=spinContactPoint(cue,aim,contactSpin(spin),RADIUS,elevation);
   spinImpactMarker.position.set(contact.x,contact.y,contact.z);
   // The blue tip ends at local x=-.035: align it in both input modes.
   cueGroup.position.set(contact.x+.035*aim.x*Math.cos(tilt),
@@ -1588,6 +1525,7 @@ function shoot(source='gauge') {
     setStatus('Annonce incomplète','Sélectionnez une bille et une poche, ou annoncez une sécurité.',false);
     return;
   }
+  const elevation=cueElevation(cue,balls,aim,spin,Number(el.elevationSlider.value));
   if(training)recordTrainingChange(training,captureTrainingSnapshot());
   shotEvents=match?{firstContact:null,contactTime:null,railAfterContact:false,
     breakRailSet:new Set(),pocketed:[],scratch:false,
@@ -1596,7 +1534,7 @@ function shoot(source='gauge') {
   // Ball-in-hand stays adjustable until the cue is actually struck.
   if(match)match.ballInHand=null;
   placementMode=false;placementPointer=null;
-  freezeFirstPersonShot(firstPerson,cue,aim);
+  freezeFirstPersonShot(firstPerson,cue,aim,elevation);
   releaseAimMouse();
   shotCameraTransition=null;
   if(cameraMode==='first-person'&&!fallbackCtx)beginShotCameraTransition();
@@ -1609,19 +1547,19 @@ function shoot(source='gauge') {
   const label=activeLabScenario?.title || 'JEU LIBRE';
   lastShotSnapshot={positions:balls.filter(b=>b.active).map(b=>({num:b.num,x:b.x,z:b.z})),
     aim:{...aim},spin:{...spin},power:Number(el.powerSlider.value),
-    elevation:Number(el.elevationSlider.value),cushionModel:el.cushionModel.value,
+    elevation,manualElevation:Number(el.elevationSlider.value),cushionModel:el.cushionModel.value,
     label,scenario:activeLabScenario};
   lastShotReplay=new ShotReplay(balls,lastShotSnapshot);
   lastShotReplay.templates=balls.filter(b=>b.active).map(b=>b.mesh.clone(true));
   telemetry=new ShotTelemetry(balls,aim,label,{
     power:Number(el.powerSlider.value),tipX:spin.x,tipY:spin.y,
-    elevation:Number(el.elevationSlider.value),cushionModel:el.cushionModel.value});
+    elevation,cushionModel:el.cushionModel.value});
   el.labLoad.disabled=true;el.labReplay.disabled=true;el.labExport.disabled=true;
   el.labState.textContent='MESURE EN COURS';
   if(cueTrailLine)cueTrailLine.visible=false;
   if(objectTrailLine)objectTrailLine.visible=false;
-  const impact=strikeBall(cue,aim,shotSpeed,spin,{elevation:Number(el.elevationSlider.value)});
-  // The shot and replay already captured the chosen angle; prepare the next cue flat.
+  const impact=strikeBall(cue,aim,shotSpeed,spin,{elevation});
+  // Reset the manual minimum for the next shot.
   setElevation(0);
   miscuedThisShot=impact.miscue;
   el.shootButton.disabled=true;el.shotState.textContent='EN MOUVEMENT';
@@ -1817,22 +1755,9 @@ function animateShotCamera(now) {
   }
 }
 
-function updateRailVisibility(now=performance.now()) {
-  const planes=railCutawayForView({mode:cameraMode,cue:balls.find(b=>b.num===0),aim,
-    shooting:shotActive,shot:firstPerson.shot,
-    transitioning:!!shotCameraTransition&&shotCameraProgress(now-shotCameraTransition.start,shotCameraTransition.duration)>0
-  },{length:LENGTH,width:WIDTH});
-  for(let i=0;i<railVisibilityPlanes.length;i++){
-    const p=planes?.[i];
-    railVisibilityPlanes[i].normal.set(p?.x??0,p?.y??1,p?.z??0);
-    railVisibilityPlanes[i].constant=p?.constant??1e6;
-  }
-}
-
 function updateCamera() {
   if(gamePaused)pausedViewDirty=true;
   if(shotCameraTransition)return;
-  updateRailVisibility();
   el.firstPersonSettings.hidden=!!fallbackCtx;
   const fov=cameraMode==='first-person'?Number(el.firstPersonFovSlider.value):40;
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
@@ -1840,7 +1765,7 @@ function updateCamera() {
     const cue=balls.find(b=>b.num===0);
     if(!cue)return;
     const pose=currentFirstPersonPose(firstPerson,cue,aim,shotActive,{
-      height:Number(el.firstPersonHeightSlider.value)/100
+      height:Number(el.firstPersonHeightSlider.value)/100,elevation:effectiveElevation,fov
     });
     camera.position.set(pose.position.x,pose.position.y,pose.position.z);
     camera.up.set(0,1,0);
@@ -2104,7 +2029,6 @@ function setSpin(x,y) {
   else if(Math.abs(y)>0.22)name=y>0?'COULÉ':'RÉTRO';
   else if(Math.abs(x)>0.22)name=x>0?'EFFET DROIT':'EFFET GAUCHE';
   el.spinType.textContent=name;
-  updatePowerReadout();
   updateVisuals();
 }
 
@@ -2501,7 +2425,7 @@ function bindControls() {
     placementMode=!placementMode;
     refreshPlacementUI();
   });
-  el.gameCanvas.addEventListener('wheel',e=>{e.preventDefault();if(gamePaused||shotActive)return;if(replayPlayback){zoomCamera(orbit,e.deltaY,e.deltaMode);updateCamera();return;}if(powerInputMode==='mouse'&&strokePhase==='spin'){setElevation(Number(el.elevationSlider.value)+(e.deltaY<0?1:-1));return;}if(cameraMode==='first-person')return;zoomCamera(orbit,e.deltaY,e.deltaMode);updateCamera();},{passive:false});
+  el.gameCanvas.addEventListener('wheel',e=>{e.preventDefault();if(gamePaused||shotActive)return;if(replayPlayback){zoomCamera(orbit,e.deltaY,e.deltaMode);updateCamera();return;}if(powerInputMode==='mouse'&&strokePhase==='spin'){adjustElevation(e.deltaY);return;}if(cameraMode==='first-person')return;zoomCamera(orbit,e.deltaY,e.deltaMode);updateCamera();},{passive:false});
   let spinning=false;
   const spinFromPointer=e=>{
     const rect=el.spinPad.getBoundingClientRect();
@@ -2655,7 +2579,6 @@ function animate(t) {
   }
   if(shotActive&&t-lastAimVisualTime>200){lastAimVisualTime=t;updateVisuals();}
   animateShotCamera(t);
-  updateRailVisibility(t);
   if(fallbackCtx)drawFallback();
   else renderer.render(scene,camera);
 }
@@ -2795,10 +2718,7 @@ function drawFallback() {
         }
       }
     }
-    ctx.save();ctx.translate(cue.x-aim.z*spin.x*.62*RADIUS,cue.z+aim.x*spin.x*.62*RADIUS);
-    ctx.rotate(Math.atan2(aim.z,aim.x));
-    ctx.drawImage(cueSprite,-1.47-RADIUS,-.016,1.47,.032);
-    ctx.restore();
+
   }
 
   // Keep the full projected diameter. The lip occludes the ball once
@@ -2827,6 +2747,14 @@ function drawFallback() {
     const r=RADIUS*(1+Math.min(.8,Math.max(0,(b.y??RADIUS)-RADIUS)*2));
     ctx.drawImage(ballSprite(b.num),b.x-r,b.z-r,2*r,2*r);
   }
+  if(cue?.active&&!shotActive&&cueGroup.visible){
+    const contact=spinContactPoint(cue,aim,contactSpin(spin),RADIUS,effectiveElevation);
+    const length=1.47*Math.cos(effectiveElevation*Math.PI/180);
+    ctx.save();ctx.translate(contact.x,contact.z);
+    ctx.rotate(Math.atan2(aim.z,aim.x));
+    ctx.drawImage(cueSprite,-length,-.016,length,.032);
+    ctx.restore();
+  }
   ctx.restore();
 }
 
@@ -2835,7 +2763,6 @@ function init() {
     renderer=new THREE.WebGLRenderer({canvas:el.gameCanvas,antialias:true,alpha:false,powerPreference:'high-performance'});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
     renderer.outputColorSpace=THREE.SRGBColorSpace;
-    renderer.localClippingEnabled=true;
     scene=new THREE.Scene();scene.background=new THREE.Color('#0c1619');
     scene.fog=new THREE.Fog(0x0c1619,5.3,11);
     camera=new THREE.PerspectiveCamera(40,1,0.01,100);updateCamera();

@@ -5,6 +5,8 @@ import vm from 'node:vm';
 import * as THREE from '../dist/vendor/three.module.js';
 import {LENGTH, WIDTH, RADIUS, NOSE_HEIGHT, RAIL_TOP, CORNER_CUT, SIDE_CUT,
   getPockets, getCushionSegments} from '../dist/physics.js';
+import {OUTER_RAIL,CAP_BEVEL} from '../dist/cue-clearance.js';
+import {cushionRings} from '../dist/cushion-shape.js';
 import {baskets,BASKET_TOP,BASKET_BOTTOM} from '../dist/pocket-fall.js';
 import {pocketMouthCurve,pocketShelfCurve,pocketVisibleCurve,pocketVisibleSagitta,
   pocketShelfLinerOutline,pocketCollectorArcPoint,pocketCollectorRadii,
@@ -22,7 +24,7 @@ const fakeCanvas=()=>({width:0,height:0,getContext:()=>({
   createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
   putImageData(){},clearRect(){},fillText(){},
 })});
-const context={THREE,scene,baskets,BASKET_TOP,BASKET_BOTTOM,LENGTH,WIDTH,RADIUS,NOSE_HEIGHT,RAIL_TOP,CORNER_CUT,SIDE_CUT,
+const context={THREE,scene,OUTER_RAIL,CAP_BEVEL,cushionRings,baskets,BASKET_TOP,BASKET_BOTTOM,LENGTH,WIDTH,RADIUS,NOSE_HEIGHT,RAIL_TOP,CORNER_CUT,SIDE_CUT,
   getPockets,getCushionSegments,pocketMouthCurve,pocketShelfCurve,pocketVisibleCurve,pocketVisibleSagitta,
   pocketShelfLinerOutline,tableSlateBoundary,
   pocketCollectorArcPoint,pocketCollectorRadii,

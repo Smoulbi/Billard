@@ -13,19 +13,35 @@ export function rotateFirstPersonAim(view, aim, deltaX) {
   const angle=Math.atan2(aim.z,aim.x)+firstPersonYawDelta(view,deltaX);
   return {x:Math.cos(angle),z:Math.sin(angle)};
 }
-export function firstPersonPose(cue, aim, {height=0.23, setback=0.52}={}) {
-  // Eyes above the shaft, close to the cue ball, looking along the shot line.
-  return {
-    position:{x:cue.x-aim.x*setback,y:height,z:cue.z-aim.z*setback},
-    target:{x:cue.x+aim.x*1.4,y:0.035,z:cue.z+aim.z*1.4}
-  };
+export function firstPersonPose(cue,aim,{height=.23,setback=.52,elevation=0,fov=60}={}) {
+  // Raise the eyes over the shaft, pivoting around the white. Keep the
+  // requested eye position whenever it already has a clear line of sight.
+  const centre=.028575;
+  const angle=Math.atan2(height-centre,setback);
+  const minimum=(elevation+10)*Math.PI/180;
+  if(elevation>0&&angle<minimum){
+    const distance=Math.hypot(setback,height-centre);
+    setback=distance*Math.cos(minimum);
+    height=centre+distance*Math.sin(minimum);
+  }
+  const position={x:cue.x-aim.x*setback,y:height,z:cue.z-aim.z*setback};
+  const pitch=Math.atan2(height-.035,setback+1.4);
+  const toBall=Math.atan2(height-centre,setback);
+  // At steep angles or high zoom, tilt the view down just enough to
+  // keep the ball within the lower half of the frame.
+  const required=toBall-fov*.24*Math.PI/180;
+  const ahead=elevation>0&&required>pitch?(height-.035)/Math.tan(required)-setback:1.4;
+  return {position,target:{x:cue.x+aim.x*ahead,y:.035,z:cue.z+aim.z*ahead}};
 }
-export function freezeFirstPersonShot(view, cue, aim) {
-  view.shot={cue:{x:cue.x,z:cue.z},aim:{...aim}};
+export function freezeFirstPersonShot(view,cue,aim,elevation=0) {
+  view.shot={cue:{x:cue.x,z:cue.z},aim:{...aim},elevation};
 }
-export function currentFirstPersonPose(view, cue, aim, shooting, settings) {
-  const origin=shooting&&view.shot?view.shot:{cue,aim};
-  return firstPersonPose(origin.cue,origin.aim,settings);
+export function currentFirstPersonPose(view,cue,aim,shooting,settings) {
+  if(shooting&&view.shot){
+    const shot=view.shot;
+    return firstPersonPose(shot.cue,shot.aim,{...settings,elevation:shot.elevation});
+  }
+  return firstPersonPose(cue,aim,settings);
 }
 
 // Height is expressed in centimetres, like the live UI control.

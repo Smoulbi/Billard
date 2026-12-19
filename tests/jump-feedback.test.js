@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {makePhysicsBody,strikeBall,simulatePhysics,RADIUS} from '../dist/physics.js';
+import {cueElevation} from '../dist/cue-clearance.js';
 import {ShotReplay} from '../dist/shot-replay.js';
 import {powerToCueSpeed} from '../dist/power.js';
 import {impactGain} from '../dist/impact-audio.js';
@@ -13,7 +14,7 @@ test('a successful strike resets the next elevation while preserving launch and 
  const el=new Proxy({}, {get(target,key){return target[key]??= {value:'',hidden:true,style:{}};}});
  el.elevationSlider.value='45';el.powerSlider.value='33.333333333333';
  const cue=makePhysicsBody(0,-.8,0);cue.mesh={clone:()=>({}),quaternion:{toArray:()=>[0,0,0,1]}};
- const context={el,balls:[cue],strikeBall,powerToCueSpeed,ShotReplay,ShotTelemetry:class{constructor(...args){this.options=args[3];}},
+ const context={el,balls:[cue],cueElevation,strikeBall,powerToCueSpeed,ShotReplay,ShotTelemetry:class{constructor(...args){this.options=args[3];}},
   gamePaused:false,replayPlayback:null,strokePhase:'aim',training:null,powerInputMode:'gauge',match:null,shotActive:false,
   needsCuePlacement:false,firstPerson:{},aim:{x:1,z:0},spin:{x:0,y:0},cameraMode:'overhead',fallbackCtx:null,
   shotCount:0,activeLabScenario:null,cueTrailLine:null,objectTrailLine:null,

@@ -1,8 +1,8 @@
-# FRAME v1.02 — projet complet
+# FRAME v1.03 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 1.02 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 1.03 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -605,3 +605,9 @@ Depuis l’accueil (« Ma queue ») ou la pause (« Personnaliser la queue »), 
 La bille conserve sa vitesse, sa rotation et, après un saut, sa vitesse verticale au franchissement de la lèvre. Les entrées lentes basculent sur le bord. Les entrées rapides peuvent heurter le cuir arrière avant de descendre dans le panier. Le son accompagne le premier choc contre le dos ou le fond de la poche.
 
 La simulation utilise le profil du panier 3D et avance au rythme de la physique du jeu. Les coefficients du cuir et du fond sont des approximations. La bille s’assombrit en profondeur et le replay enregistre son mouvement jusqu’au fond. La blanche est replacée après la chute. Les ouvertures, les rebonds sur les mâchoires et le seuil d’empochage restent inchangés.
+
+## v1.03 — Visée au-dessus des bandes et des billes
+
+Les bandes restent visibles en vue subjective. La queue se relève selon la direction, le point d’impact et les obstacles derrière la blanche. Le calcul utilise le profil des bandes, les mâchoires, les rebords des poches et les autres billes, avec une marge de 1 mm et jusqu’à 30 cm de recul. La caméra remonte si nécessaire pour garder la blanche en vue.
+
+Dans « Caméra et queue », le curseur fixe une élévation minimale pour le coup. À zéro, le jeu choisit l’inclinaison nécessaire. En mode geste, S permet de régler l’effet, la molette augmente ou réduit le minimum et S valide. L’angle effectif sert à la visée, à la simulation du tir et au replay. Sur un coup très incliné, dosez la puissance pour limiter le saut de la blanche.

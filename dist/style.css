@@ -595,7 +595,7 @@ aside.shot-dock .primary-button{height:38px;font-size:10px}
 .camera-dialog .camera-tuning .control-description{display:none}
 .camera-dialog .control-title{margin-top:14px}
 
-.jump-hint{position:absolute;bottom:64px;left:50%;transform:translateX(-50%);z-index:8;padding:8px 12px;border-radius:6px;background:#102328e8;color:#e5f1ee;font:12px Arial,sans-serif;max-width:calc(100% - 24px);text-align:center;pointer-events:none}
+.jump-hint{position:absolute;bottom:64px;left:clamp(10px,2vw,20px);z-index:8;padding:8px 12px;border-radius:6px;background:#102328e8;color:#e5f1ee;font:12px/1.35 Arial,sans-serif;max-width:41%;text-align:left;pointer-events:none}
 
 .scene-frame.is-replaying .shot-dock,.scene-frame.is-replaying .context-controls,.scene-frame.is-replaying .scene-bottom-right,.scene-frame.is-replaying #jumpHint{display:none!important}
 .scene-frame.is-replaying #gameCanvas{width:100%}
