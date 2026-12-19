@@ -120,46 +120,54 @@ test('capture offsets include elapsed substeps when another ball is airborne',()
   assert.ok(time>.002&&time<dt);
 });
 
-test('all six pockets can reject a hard shot without awarding a pot or hiding the ball',()=>{
+test('all six throats damp hard shots and score once, after the centre drops',()=>{
   for(const {center,p} of baskets)for(const step of [1/120,dt,1/480]){
     const nx=p.sx?Math.SQRT1_2*p.sx:0,nz=p.sx?Math.SQRT1_2*p.sz:p.sz;
     const b=makePhysicsBody(0,center.x-.07*nx,center.z-.07*nz);
-    b.vx=10*nx;b.vz=10*nz;b.wx=b.vz/RADIUS;b.wz=-b.vx/RADIUS;
+    b.vx=12*nx;b.vz=12*nz;b.wx=b.vz/RADIUS;b.wz=-b.vx/RADIUS;
     const balls=[b],events=[],replay=new ShotReplay(balls);
+    let fall;
     const callbacks={
       onPocketEntry:()=>events.push('entry'),
-      onPocketBack:()=>events.push('back'),
-      onPocketReturn:()=>{
-        assert.ok(b.active&&!b.pocket&&b.y>=RADIUS);
-        assert.ok(b.vx*nx+b.vz*nz<0);
-        assert.ok(Math.abs(b.vx*nz-b.vz*nx)<1e-6,'square shot returns on axis');
-        events.push('return');
+      onPocketBack:body=>{
+        assert.ok(body.active&&body.y>0);
+        const rebound=-(body.vx*nx+body.vz*nz);
+        assert.ok(rebound>0&&rebound<.08*12,'the leather absorbs most of the speed');
+        events.push('back');
       },
-      onPocket:()=>assert.fail('premature pot'),
+      onPocketReturn:()=>assert.fail('escaped after hitting the throat'),
+      onPocket:(_,entry)=>{
+        assert.ok(entry.y<=0&&entry.vy<=0&&entry.hitBack);
+        assert.ok(pocketSupportClearance(entry.x,entry.z)>0);
+        fall=createPocketFall(entry);
+        events.push('pot');
+      },
       onOffTable:()=>assert.fail('false off-table foul')
     };
     for(let i=1;i<=.2/step;i++){
+      if(fall)advancePocketFall(fall,step);
       simulatePhysics(balls,step,callbacks);
-      replay.record(i*step,balls,false,[]);
+      replay.record(i*step,balls,false,fall?[fall]:[]);
     }
-    assert.deepEqual(events,['entry','back','return']);
+    assert.deepEqual(events,['entry','back','pot']);
+    assert.ok(!b.active);
     assert.ok(replay.frames.every(f=>f.states[0].visible));
-    assert.ok(replay.frames.some(({states:[s]})=>pocketSupportClearance(s.x,s.z)>0));
-    assert.ok((center.x-b.x)*nx+(center.z-b.z)*nz>.15);
+    assert.ok(replay.frames.at(-1).states[0].y<0);
   }
 });
 
-test('a returned ball can still transfer momentum to a ball on the table',()=>{
-  const b=makePhysicsBody(0,0,.62),target=makePhysicsBody(2,0,.46);
-  b.vz=12;
+test('a ball can still roll back off the lip before it reaches the leather',()=>{
+  const b=makePhysicsBody(1,0,.645);
+  b.vz=-.25;b.wx=b.vz/RADIUS;
   const events=[];
-  for(let i=0;i<60;i++)simulatePhysics([b,target],dt,{
+  for(let i=0;i<60;i++)simulatePhysics([b],dt,{
+    onPocketEntry:()=>events.push('entry'),
     onPocketReturn:()=>events.push('return'),
-    onBallContact:()=>events.push('contact'),
-    onPocket:()=>assert.fail('the cue ball returned to play')
+    onPocketBack:()=>assert.fail('the ball never reached the throat'),
+    onPocket:()=>assert.fail('premature pot')
   });
-  assert.deepEqual(events,['return','contact']);
-  assert.ok(target.vz<-.5);
+  assert.deepEqual(events,['entry','return']);
+  assert.ok(b.active&&!b.pocket&&b.z<.62);
 });
 
 test('a roll that dies on the lip stays supported until a second ball nudges it in',()=>{
@@ -182,17 +190,23 @@ test('a roll that dies on the lip stays supported until a second ball nudges it 
   }
 });
 
-test('follow can take a returned ball back into the pocket, scoring only once',()=>{
-  const b=makePhysicsBody(1,0,.627),events=[];
-  b.vz=7;b.wx=b.vz/RADIUS;
-  const callbacks={
-    onPocketEntry:()=>events.push('entry'),
-    onPocketReturn:()=>events.push('return'),
-    onPocket:()=>events.push('pot')
-  };
-  for(let i=0;i<480;i++)simulatePhysics([b],dt,callbacks);
-  assert.deepEqual(events,['entry','return','entry','pot']);
-  assert.equal(b.active,false);
+test('glancing leather impacts with side spin, follow or draw stay inside the well',()=>{
+  for(const x of [-.018,.018])for(const roll of [-1,0,1])for(const spin of [-250,250]){
+    const b=makePhysicsBody(1,x,.61),events=[];
+    b.vz=10;b.wx=roll*b.vz/RADIUS;b.wy=spin;
+    const callbacks={
+      onPocketEntry:()=>events.push('entry'),
+      onPocketBack:()=>events.push('back'),
+      onPocketReturn:()=>events.push('return'),
+      onPocket:()=>events.push('pot')
+    };
+    for(let i=0;i<120;i++){
+      simulatePhysics([b],dt,callbacks);
+      if(b.pocket?.hitBack)assert.ok(pocketSupportClearance(b.x,b.z)>0);
+    }
+    assert.deepEqual(events,['entry','back','pot']);
+    assert.equal(b.active,false);
+  }
 });
 
 test('another ball can hit a ball tipping over the edge before its pot is confirmed',()=>{
@@ -212,9 +226,9 @@ test('another ball can hit a ball tipping over the edge before its pot is confir
   assert.ok(cue.active&&!front.active);
 });
 
-test('a normal centre-table shot drops and a fast low hop meets the leather before the off-table boundary',()=>{
+test('centre-table shots including low hops drop in the aimed pocket even at full power',()=>{
   const aim={x:0,z:1},spin={x:0,y:0};
-  for(const power of [46,70]){
+  for(const power of [46,70,100]){
     const b=makePhysicsBody(0,0,0),balls=[b],events=[];
     const elevation=cueElevation(b,balls,aim,spin);
     strikeBall(b,aim,powerToCueSpeed(power),spin,{elevation});
@@ -232,7 +246,8 @@ test('a normal centre-table shot drops and a fast low hop meets the leather befo
     let moving=true;
     for(let i=0;i<2400&&moving;i++)moving=simulatePhysics(balls,dt,callbacks);
     assert.ok(!moving);
-    assert.deepEqual(events,['entry','back',power===46?'pot':'return']);
-    assert.equal(b.active,power===70);
+    assert.deepEqual(events,['entry','back','pot']);
+    assert.equal(b.active,false);
+    assert.ok(b.z>.635);
   }
 });

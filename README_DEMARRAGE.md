@@ -1,8 +1,8 @@
-# FRAME v1.04 — projet complet
+# FRAME v1.05 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 1.04 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 1.05 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -619,3 +619,9 @@ Une bille qui arrive presque à l’arrêt peut rester sur le bord. Elle reste e
 Le jeu valide l’empochage quand le centre de la bille passe sous le niveau du tapis en descendant. Une blanche qui ressort ne provoque donc pas de faute d’empochage. Le replay conserve le trajet complet, y compris les sorties et les éventuelles nouvelles entrées.
 
 Les dimensions des ouvertures restent inchangées. Le résultat dépend de la vitesse à l’entrée, de l’angle et de la rotation. La résistance du bord et les propriétés du cuir sont des approximations de simulation.
+
+## v1.05 — Amortissement de la gorge
+
+Une bille qui frappe le cuir au fond de la gorge reste dans la poche, même à pleine puissance ou avec de l’effet. Le coefficient de restitution du cuir passe de 0,25 à 0,08. Le jeu attend toujours que le centre de la bille descende sous le tapis pour compter l’empochage.
+
+Les ouvertures et les mâchoires restent identiques. Une bille peut encore rebondir sur une mâchoire ou s’arrêter au bord avant de toucher la gorge.

@@ -1,9 +1,11 @@
 // Shared dynamics above the lip and in the collection bag (metres, seconds).
-import {getPockets,CORNER_CUT,SIDE_CUT,RADIUS,GRAVITY} from './table-dimensions.js?v=1.04';
+import {getPockets,CORNER_CUT,SIDE_CUT,RADIUS,GRAVITY} from './table-dimensions.js?v=1.05';
 import {pocketReferenceGeometry,pocketCollectorRadii} from './table-pocket-geometry.js?v=1.00';
 
 export const BASKET_BOTTOM=-.302;
 export const BASKET_TOP=-.18;
+// Soft leather at the back of the opening. The lower bag keeps its bounce.
+const THROAT_RESTITUTION=.08;
 const rings=[[-.006,0],[-.035,.02],[-.078,.25],[-.126,.65],[BASKET_TOP,1]];
 
 // Side openings join two circular arcs. Recover the axis of each arc
@@ -99,8 +101,16 @@ function integrate(b,h){
 // below the cloth. A returning ball can still be airborne over the lip.
 export function stepPocket(b,h){
   const state=b.pocket;
+  if(state.hitBack)b.vy=Math.min(0,b.vy);
   integrate(b,h);
   const leaving=contact(b,state);
+  // A real impact on the leather commits the fall, even with running
+  // spin or a second ball arriving. Score only once below cloth level.
+  if(state.hitBack){
+    b.vy=Math.min(0,b.vy);
+    if(b.y<=0)return 'pot';
+    return;
+  }
   if(restOnLip(b,state.basket))return 'rest';
   if(leaving){
     b.y=Math.max(RADIUS,b.y);
@@ -121,6 +131,11 @@ function contact(b,state){
   while(i<sections.length-2&&b.y<sections[i+1].y)i++;
   const a=sections[i],c=sections[i+1];
   const t=Math.max(0,Math.min(1,(a.y-b.y)/(a.y-c.y)));
+  // Once caught, the front edge guides the sphere inward as it drops.
+  // Use its cross-section at cloth height, so it cannot climb the lip
+  // or jump sideways by a whole radius on the first frame.
+  const caught=state.hitBack&&b.y>0;
+  const clearance=caught?Math.sqrt(Math.max(0,RADIUS**2-b.y**2)):0;
   let depth=0,nx=0,ny=0,nz=0,lip=false;
   for(let j=0;j<a.walls.length;j++){
     const u=a.walls[j],v=c.walls[j];
@@ -129,6 +144,13 @@ function contact(b,state){
     const d=(b.x-u.x-t*(v.x-u.x))*dx+(b.z-u.z-t*(v.z-u.z))*dz;
     const edge=b.y>0&&dx*(p.sx||0)+dz*p.sz>=0;
     if(d>=RADIUS-depth)continue;
+    if(edge&&caught){
+      if(clearance-d>depth){
+        depth=clearance-d;lip=true;
+        nx=dx;ny=0;nz=dz;
+      }
+      continue;
+    }
     const horizontal=edge?Math.max(.00005,d):d;
     const distance=edge?Math.hypot(horizontal,b.y):d;
     if(distance>=RADIUS-depth)continue;
@@ -146,8 +168,7 @@ function contact(b,state){
     }
   }
   b.x+=depth*nx;b.y+=depth*ny;b.z+=depth*nz;
-  // The upper return is slightly inclined towards the well. Friction
-  // on a forward-rolling ball can still carry it up and back over the lip.
+  // The upper return is slightly inclined towards the well.
   const rear=!lip&&b.y>0;
   if(rear){
     const slope=.023,scale=1/Math.hypot(1,slope);
@@ -155,12 +176,12 @@ function contact(b,state){
   }
   const normal=b.vx*nx+b.vy*ny+b.vz*nz;
   if(normal>=0)return leaving&&lip;
-  const restitution=lip ? 0 : rear ? .25 : .28;
+  const restitution=lip ? 0 : rear ? THROAT_RESTITUTION : .28;
   const impulse=-(1+restitution)*normal;
   b.vx+=impulse*nx;b.vy+=impulse*ny;b.vz+=impulse*nz;
   if(rear)state.hitBack=true;
   if(!lip){
-    const loss=Math.exp(-(rear ? .018 : .14)*impulse);
+    const loss=Math.exp(-.14*impulse);
     b.vx*=loss;b.vz*=loss;
     b.wx*=loss;b.wy*=loss;b.wz*=loss;
   }

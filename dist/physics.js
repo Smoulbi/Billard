@@ -13,9 +13,9 @@ import {pocketReferenceGeometry,pocketApertureClearance,
   CORNER_FACING_RUN,CORNER_FACING_ANGLE,
   SIDE_FACING_RUN,SIDE_FACING_ANGLE} from './table-pocket-geometry.js?v=1.00';
 import {GRAVITY,LENGTH,WIDTH,RADIUS,NOSE_HEIGHT,RAIL_TOP,CORNER_CUT,SIDE_CUT,getPockets}
-  from './table-dimensions.js?v=1.04';
-export * from './table-dimensions.js?v=1.04';
-import {enterPocket,stepPocket} from './pocket-fall.js?v=1.04';
+  from './table-dimensions.js?v=1.05';
+export * from './table-dimensions.js?v=1.05';
+import {enterPocket,stepPocket} from './pocket-fall.js?v=1.05';
 
 export const CUSHION_MODELS=Object.freeze([
   'empirical','compliant','compliant-tuned','coupled-3d','coupled-v021','coupled-v068','reference-v069']);

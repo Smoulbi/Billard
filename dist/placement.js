@@ -1,5 +1,5 @@
 import {LENGTH, WIDTH, RADIUS, CORNER_CUT, SIDE_CUT, NOSE_HEIGHT,
-  getPockets,getCushionSegments,pocketSupportClearance} from './physics.js?v=1.04';
+  getPockets,getCushionSegments,pocketSupportClearance} from './physics.js?v=1.05';
 import {tableClothBoundary} from './table-pocket-geometry.js?v=1.00';
 
 // The cue-ball centre must remain behind the head string. Avoid the cushions,

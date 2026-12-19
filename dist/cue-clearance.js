@@ -1,8 +1,8 @@
 // Minimum shaft angle in the vertical plane of the shot. All lengths in metres.
 import {RADIUS,RAIL_TOP,CORNER_CUT,SIDE_CUT,PHYSICS,getPockets,getCushionSegments}
-  from './physics.js?v=1.04';
+  from './physics.js?v=1.05';
 import {MAX_STROKE_PULL} from './mouse-stroke.js?v=0.60';
-import {cushionRings} from './cushion-shape.js?v=1.04';
+import {cushionRings} from './cushion-shape.js?v=1.05';
 import {cornerPocketInsertOutline,pocketCastingOutline,longRailCapEnds,shortRailCapEnds,RAIL_CAP_INNER_OFFSET} from './table-pocket-geometry.js?v=1.00';
 
 const MARGIN=.001;
