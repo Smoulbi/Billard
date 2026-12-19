@@ -21,7 +21,7 @@ function shoot(p,offset,speed){
     },
     onEventLimit:()=>assert.fail('stuck at the jaw')
   };
-  for(let i=0;i<Math.ceil(.46*240/speed);i++)simulatePhysics(balls,1/240,callbacks);
+  for(let i=0;i<Math.ceil((.46/speed+.35)*240)&&b.active;i++)simulatePhysics(balls,1/240,callbacks);
   assert.equal(pots,b.active?0:1);
   return {pots,contacts};
 }

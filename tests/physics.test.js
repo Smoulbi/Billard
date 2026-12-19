@@ -206,7 +206,7 @@ test('a ball near the opening but still supported by its rim remains active', ()
   assert.equal(corner.active, true);
 });
 
-test('a ball inside the drawn rim is captured immediately, without any inset capture region',()=>{
+test('a ball inside the drawn rim starts falling immediately, without any inset capture region',()=>{
   const corner=getPockets().find(p=>p.kind==='corner'&&p.sx===1&&p.sz===1);
   const reference=pocketReferenceGeometry(corner,CORNER_CUT,SIDE_CUT,64);
   const [lipX,lipZ]=reference.nearLip[32];
@@ -217,6 +217,9 @@ test('a ball inside the drawn rim is captured immediately, without any inset cap
   const b=makePhysicsBody(1,edge.x,edge.z);
   let captured=0;
   simulatePhysics([b],1/240,{onPocket:()=>captured++});
+  assert.ok(b.active&&b.pocket);
+  assert.equal(captured,0);
+  advance([b],.25,{onPocket:()=>captured++});
   assert.equal(b.active,false);
   assert.equal(captured,1);
   simulatePhysics([b],1/240,{onPocket:()=>captured++});
@@ -237,8 +240,11 @@ test('the physical capture starts at the exact visible front arc on all six pock
       `capture must start inside the graphic lip at ${p.x},${p.z}`);
     const outside=makePhysicsBody(1,...before);
     const inside=makePhysicsBody(2,...after);
-    simulatePhysics([outside,inside],1/240);
-    assert.equal(outside.active,true);
+    simulatePhysics([outside],1/240);
+    simulatePhysics([inside],1/240);
+    assert.ok(outside.active&&!outside.pocket);
+    assert.ok(inside.active&&inside.pocket);
+    advance([inside],.35);
     assert.equal(inside.active,false);
   }
 });

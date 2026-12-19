@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {RADIUS,LENGTH,WIDTH} from './physics.js?v=1.02';
+import {RADIUS,LENGTH,WIDTH} from './physics.js?v=1.04';
 
 const ivory='#f5f2e6';
 const pigments=['#ffba08','#1242a7','#cf1d19','#60218f','#f35c09','#087145','#80122b'];

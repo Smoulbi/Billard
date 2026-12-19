@@ -12,26 +12,18 @@ import {COUPLED_POOL_RAIL,COUPLED_POOL_RAIL_V021,
 import {pocketReferenceGeometry,pocketApertureClearance,
   CORNER_FACING_RUN,CORNER_FACING_ANGLE,
   SIDE_FACING_RUN,SIDE_FACING_ANGLE} from './table-pocket-geometry.js?v=1.00';
+import {GRAVITY,LENGTH,WIDTH,RADIUS,NOSE_HEIGHT,RAIL_TOP,CORNER_CUT,SIDE_CUT,getPockets}
+  from './table-dimensions.js?v=1.04';
+export * from './table-dimensions.js?v=1.04';
+import {enterPocket,stepPocket} from './pocket-fall.js?v=1.04';
+
 export const CUSHION_MODELS=Object.freeze([
   'empirical','compliant','compliant-tuned','coupled-3d','coupled-v021','coupled-v068','reference-v069']);
-export const LENGTH = 1.27;
-export const FOOT_SPOT_X = LENGTH / 2;
-export const WIDTH = 0.635;
-export const RADIUS = 0.028575;
-// Jaw-to-jaw openings near the wide end of WPA tournament dimensions.
-export const CORNER_CUT = 0.1174 / Math.SQRT2;
-export const SIDE_CUT = 0.130 / 2;
-export const NOSE_HEIGHT = 2 * RADIUS * 0.635; // WPA: 63.5% of ball diameter
-// Height of the cap above the cloth. Shared by the rendered rail and jump clearance.
-export const RAIL_TOP = 0.045;
 const NOSE_VERTICAL_OFFSET = NOSE_HEIGHT - RADIUS;
 const NOSE_REACH = Math.sqrt(RADIUS ** 2 - NOSE_VERTICAL_OFFSET ** 2);
-export const CORNER_POCKET_SHELF = 0.035; // 35 mm, within WPA 25.4–57.15 mm
-export const SIDE_POCKET_SHELF = 0.006; // 6 mm, within WPA 0–9.525 mm
-
 export const PHYSICS = Object.freeze({
   mass: 0.170097,
-  gravity: 9.81,
+  gravity: GRAVITY,
   // Alciatore's approximate ball-table COR range is 0.5–0.7; nominal,
   // not calibrated to this table. Impact friction is a separate provisional
   // Coulomb parameter; equal to the typical sliding value, not a measurement.
@@ -103,19 +95,10 @@ export function ballContactFriction(tangentSpeed) {
     Math.exp(-PHYSICS.ballFrictionDecay*Math.abs(tangentSpeed));
 }
 
-const POCKETS = [];
-for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-  POCKETS.push({x: sx * LENGTH, z: sz * WIDTH, sx, sz,
-    radius: CORNER_CUT, kind: 'corner', shelf: CORNER_POCKET_SHELF});
-}
-for (const sz of [-1, 1]) {
-  POCKETS.push({x: 0, z: sz * WIDTH, sz,
-    radius: SIDE_CUT + 0.005, kind: 'side', shelf: SIDE_POCKET_SHELF});
-}
 // The visible mouth and the point where a ball loses support must be the
 // same aperture. Previously a separate shelf-depth threshold left balls
 // moving horizontally at fixed height while already over the black well.
-const POCKET_APERTURES=POCKETS.map(p=>({p,
+const POCKET_APERTURES=getPockets().map(p=>({p,
   geometry:pocketReferenceGeometry(p,CORNER_CUT,SIDE_CUT,64)}));
 
 // Measured at the cushion noses. Straight rails lead into angled rubber
@@ -152,10 +135,6 @@ for (const sz of [-1, 1]) for (const sx of [-1, 1]) {
     -sx, -sz, 'facing');
 }
 
-export function getPockets() {
-  return POCKETS;
-}
-
 export function getCushionSegments() {
   return RAILS;
 }
@@ -170,6 +149,7 @@ export function stopBall(ball) {
   ball.y=RADIUS;ball.offTable=false;
   ball.rotX = ball.rotY = ball.rotZ = 0;
   ball.state = 'stationary';
+  ball.pocket=null;
 }
 
 // Cue collision model, distinct from the cloth/ball solver. The displayed
@@ -857,23 +837,43 @@ export function pocketSupportClearance(x,z){
   return clearance;
 }
 function inPocket(b) {
-  // Match capture to the *actual drawn opening*: the ball's projected centre
-  // enters its polygon, triggering an irreversible fall. The previous extra
-  // ball-radius inset left the visible black opening ahead of the capture
-  // zone, so balls appeared to float over a perfectly open pocket.
   return pocketSupportClearance(b.x,b.z)>0;
 }
 
-// Keep the public body inactive and stopped for the rules, but give the
-// basket the final velocities and the unrendered fraction of this rotation.
-function captureBall(b,callbacks,time){
-  const {num,x,y,z,vx,vy,vz,wx,wy,wz,rotX,rotY,rotZ}=b;
-  stopBall(b);b.active=false;
-  callbacks.onPocket?.(b,{num,x,y,z,vx,vy,vz,wx,wy,wz,rotX,rotY,rotZ},time);
+function beginEntry(b,callbacks,time){
+  if(enterPocket(b)){
+    callbacks.onPocketEntry?.(b,time);
+  }else{
+    stopBall(b);
+  }
+}
+
+// Only centres descending below the lip are beyond recovery. Until then
+// the original body can return to the cloth or collide with another ball.
+function advanceEntry(b,h,callbacks,time){
+  const hit=b.pocket.hitBack;
+  const result=stepPocket(b,h);
+  if(!hit&&b.pocket.hitBack)callbacks.onPocketBack?.(b,time);
+  if(result==='rest'){
+    stopBall(b);
+  }else if(result==='return'){
+    b.pocket=null;
+    b.state=b.y>RADIUS||b.vy>0?'airborne':'sliding';
+    callbacks.onPocketReturn?.(b,time);
+  }else if(result==='pot'){
+    const {num,x,y,z,vx,vy,vz,wx,wy,wz,rotX,rotY,rotZ}=b;
+    const {hitBack}=b.pocket;
+    stopBall(b);b.active=false;
+    callbacks.onPocket?.(b,{num,x,y,z,vx,vy,vz,wx,wy,wz,rotX,rotY,rotZ,hitBack},time);
+  }
+}
+
+function needs3D(b){
+  return b.active&&(!!b.pocket||(b.y??RADIUS)>RADIUS+1e-8||Math.abs(b.vy||0)>1e-8);
 }
 
 export function isMoving(b) {
-  return b.active && ((b.y??RADIUS)>RADIUS+1e-8||Math.abs(b.vy||0)>1e-8||Math.hypot(b.vx, b.vz) > SPEED_EPS ||
+  return b.active && (needs3D(b) || Math.hypot(b.vx, b.vz) > SPEED_EPS ||
     Math.hypot(b.wx, b.wz) * RADIUS > SLIP_EPS || Math.abs(b.wy) > SPIN_EPS);
 }
 
@@ -884,7 +884,7 @@ export function simulatePhysics(balls, dt, callbacks = {}) {
     throw new RangeError(`Profil de bande inconnu : ${profile}`);
   if(callbacks.cushionModel&&!CUSHION_MODELS.includes(callbacks.cushionModel))
     throw new RangeError(`Modèle de contact de bande inconnu : ${callbacks.cushionModel}`);
-  if(balls.some(b=>b.active&&((b.y??RADIUS)>RADIUS+1e-8||Math.abs(b.vy||0)>1e-8)))
+  if(balls.some(needs3D))
     return simulateFlight(balls,dt,callbacks);
   let maxSpeed = 0;
   for (const b of balls) if (b.active) maxSpeed = Math.max(maxSpeed, Math.hypot(b.vx, b.vz));
@@ -894,6 +894,8 @@ export function simulatePhysics(balls, dt, callbacks = {}) {
   const h = dt / subdivisions;
 
   for (let step = 0; step < subdivisions; step++) {
+    if(step&&balls.some(needs3D))
+      return simulateFlight(balls,dt-step*h,offsetCallbacks(callbacks,step*h));
     const credited=Math.min(h,balls._advanceCredit||0);
     if(credited){
       balls._advanceCredit-=credited;
@@ -904,7 +906,7 @@ export function simulatePhysics(balls, dt, callbacks = {}) {
     for (const b of balls) {
       if (!b.active) continue;
       if (inPocket(b)) {
-        captureBall(b,callbacks,(step+1)*h);
+        beginEntry(b,callbacks,(step+1)*h);
         continue;
       }
       for (const rail of RAILS) {
@@ -917,46 +919,56 @@ export function simulatePhysics(balls, dt, callbacks = {}) {
     }
     for (let i = 0; i < balls.length; i++) {
       for (let j = i + 1; j < balls.length; j++) {
+        if(balls[i].pocket||balls[j].pocket)continue;
         const impactSpeed = resolveBallCollision(balls[i], balls[j]);
         if(impactSpeed>1e-7)callbacks.onBallContact?.(balls[i],balls[j],impactSpeed,(step+1)*h);
         if (impactSpeed > 0.045) callbacks.onCollision?.(balls[i], balls[j], impactSpeed, (step + 1) * h);
       }
     }
     for (const b of balls) {
-      if (b.active && inPocket(b)) {
-        captureBall(b,callbacks,(step+1)*h);
+      if (b.active && !b.pocket && inPocket(b)) {
+        beginEntry(b,callbacks,(step+1)*h);
       }
     }
   }
   return balls.some(isMoving);
 }
 
+function offsetCallbacks(callbacks,offset){
+  if(!offset)return callbacks;
+  return Object.fromEntries(Object.entries(callbacks).map(([key,value])=>{
+    if(typeof value!=='function')return [key,value];
+    const index=['onBallContact','onCollision'].includes(key)?3:
+      ['onRailContact','onCushion','onPocket','onLanding'].includes(key)?2:
+      ['onBeforeRailContact','onPocketEntry','onPocketReturn','onPocketBack','onOffTable'].includes(key)?1:-1;
+    if(index<0)return [key,value];
+    return [key,(...args)=>{
+      args[index]=(args[index]??0)+offset;
+      return value(...args);
+    }];
+  }));
+}
+
 // Flight uses fine 3D contact steps; grounded-only shots keep the archived CCD
 // and Hertz rack solver unchanged. y is the centre height above the cloth.
 function simulateFlight(balls,dt,callbacks) {
   const speed=Math.max(...balls.filter(b=>b.active).map(b=>Math.hypot(b.vx,b.vy||0,b.vz)),1);
-  const count=Math.max(1,Math.ceil(dt/Math.min(1/4000,RADIUS*.02/speed)));
+  const inFlight=balls.some(b=>!b.pocket&&needs3D(b));
+  const maxStep=inFlight?Math.min(1/4000,RADIUS*.02/speed):Math.min(1/960,.002/speed);
+  const count=Math.max(1,Math.ceil(dt/maxStep));
   const h=dt/count;
   let groundCredit=balls._advanceCredit||0;balls._advanceCredit=0;
-  const wrap=(offset)=>Object.fromEntries(Object.entries(callbacks).map(([key,value])=>
-    [key,typeof value!=='function'?value:(...args)=>{
-      const index=['onBallContact','onCollision'].includes(key)?3:
-        ['onRailContact','onCushion','onBeforeRailContact','onPocket'].includes(key)?2:-1;
-      // onBeforeRailContact has (ball,time,kind).
-      if(key==='onBeforeRailContact')args[1]=(args[1]??0)+offset;
-      else if(index>=0)args[index]=(args[index]??0)+offset;
-      return value(...args);
-    }]));
   for(let step=0;step<count;step++) {
     const time=(step+1)*h;
-    const flying=balls.filter(b=>b.active&&((b.y??RADIUS)>RADIUS+1e-8||Math.abs(b.vy||0)>1e-8));
+    const flying=balls.filter(needs3D);
     const grounded=balls.filter(b=>b.active&&!flying.includes(b));
     if(grounded.length){
       grounded._advanceCredit=groundCredit;
-      simulatePhysics(grounded,h,wrap(step*h));
+      simulatePhysics(grounded,h,offsetCallbacks(callbacks,step*h));
       groundCredit=grounded._advanceCredit||0;
     }
     for(const b of flying){
+      if(b.pocket){advanceEntry(b,h,callbacks,time);continue;}
       let remaining=h,elapsed=0;
       while(remaining>TIME_EPS&&b.active){
         if((b.y??RADIUS)<=RADIUS+1e-8&&!b.vy){
@@ -975,13 +987,15 @@ function simulateFlight(balls,dt,callbacks) {
         b.y=RADIUS;
         // A pocket opening supplies no plane impulse or landing sound.
         if(inPocket(b)){
-          captureBall(b,callbacks,step*h+elapsed);break;
+          beginEntry(b,callbacks,step*h+elapsed);
+          if(b.pocket&&remaining>TIME_EPS)advanceEntry(b,remaining,callbacks,time);
+          break;
         }
         const incoming=resolveTableContact(b);
         callbacks.onLanding?.(b,incoming,step*h+elapsed);
         if(!b.vy)b.state='sliding';
       }
-      if(!b.active)continue;
+      if(!b.active||b.pocket)continue;
       // A raised ball clears the rubber only above its top. Lower impacts
       // retain the established horizontal rail response (no scripted landing).
       if(b.y-RADIUS<RAIL_TOP)for(const rail of RAILS){
@@ -990,11 +1004,13 @@ function simulateFlight(balls,dt,callbacks) {
         if(impact>1e-7)callbacks.onRailContact?.(b,impact,time,rail.kind);
         if(impact>.045)callbacks.onCushion?.(b,impact,time,rail.kind);
       }
-      if(Math.abs(b.x)>LENGTH+RADIUS||Math.abs(b.z)>WIDTH+RADIUS){
+      // Small hops can carry the centre past the table bounds while it
+      // is still below the nose. Keep its vertical motion in the opening,
+      // where the leather can intercept it before it leaves the table.
+      if(b.y+Math.max(0,b.vy)**2/(2*GRAVITY)<=NOSE_HEIGHT&&inPocket(b)){
+        beginEntry(b,callbacks,time);
+      }else if(Math.abs(b.x)>LENGTH+RADIUS||Math.abs(b.z)>WIDTH+RADIUS){
         b.active=false;callbacks.onOffTable?.(b,time);continue;
-      }
-      if(b.y<=RADIUS+1e-8&&inPocket(b)){
-        captureBall(b,callbacks,time);
       }
     }
     for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
@@ -1005,8 +1021,8 @@ function simulateFlight(balls,dt,callbacks) {
       if(distance>2*RADIUS||distance<1e-12)continue;
       let nx=dx/distance,ny=dy/distance,nz=dz/distance;
       // Upward motion at cloth height is already free flight, not support.
-      const supportedA=(a.y??RADIUS)<=RADIUS+1e-8&&Math.abs(a.vy||0)<1e-8;
-      const supportedB=(b.y??RADIUS)<=RADIUS+1e-8&&Math.abs(b.vy||0)<1e-8;
+      const supportedA=!a.pocket&&(a.y??RADIUS)<=RADIUS+1e-8&&Math.abs(a.vy||0)<1e-8;
+      const supportedB=!b.pocket&&(b.y??RADIUS)<=RADIUS+1e-8&&Math.abs(b.vy||0)<1e-8;
       const freeA=!supportedA||ny<0,freeB=!supportedB||ny>0;
       const overlap=2*RADIUS-distance;
       if(overlap>0){

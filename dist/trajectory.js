@@ -1,4 +1,4 @@
-import {makePhysicsBody, strikeBall, simulatePhysics, isMoving, RADIUS} from './physics.js?v=1.02';
+import {makePhysicsBody, strikeBall, simulatePhysics, isMoving, RADIUS} from './physics.js?v=1.04';
 import {powerToCueSpeed} from './power.js';
 
 // The guide is a dry run of the shot, not an idealised 90-degree tangent.
@@ -58,7 +58,7 @@ export function predictTrajectory(physicalBalls, aim, power, spin={x:0,y:0},
   let travelledTime=0;
 
   for(let step=0;step<PREVIEW_STEPS&&solo.active&&isMoving(solo);step++) {
-    const previous={...solo};
+    const previous={...solo,pocket:solo.pocket&&{...solo.pocket}};
     simulatePhysics([solo],STEP,{cushionModel});
 
     let firstTarget=null,firstFraction=Infinity;

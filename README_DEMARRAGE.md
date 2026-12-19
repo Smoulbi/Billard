@@ -1,8 +1,8 @@
-# FRAME v1.03 — projet complet
+# FRAME v1.04 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 1.03 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 1.04 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -611,3 +611,11 @@ La simulation utilise le profil du panier 3D et avance au rythme de la physique 
 Les bandes restent visibles en vue subjective. La queue se relève selon la direction, le point d’impact et les obstacles derrière la blanche. Le calcul utilise le profil des bandes, les mâchoires, les rebords des poches et les autres billes, avec une marge de 1 mm et jusqu’à 30 cm de recul. La caméra remonte si nécessaire pour garder la blanche en vue.
 
 Dans « Caméra et queue », le curseur fixe une élévation minimale pour le coup. À zéro, le jeu choisit l’inclinaison nécessaire. En mode geste, S permet de régler l’effet, la molette augmente ou réduit le minimum et S valide. L’angle effectif sert à la visée, à la simulation du tir et au replay. Sur un coup très incliné, dosez la puissance pour limiter le saut de la blanche.
+
+## v1.04 — Billes en équilibre et rebonds dans les poches
+
+Une bille qui arrive presque à l’arrêt peut rester sur le bord. Elle reste en jeu et un contact ultérieur peut la faire tomber. Sur un tir puissant, le choc contre le cuir arrière peut renvoyer la bille sur le tapis. Elle peut alors toucher une autre bille ou revenir dans la poche sous l’effet de sa rotation.
+
+Le jeu valide l’empochage quand le centre de la bille passe sous le niveau du tapis en descendant. Une blanche qui ressort ne provoque donc pas de faute d’empochage. Le replay conserve le trajet complet, y compris les sorties et les éventuelles nouvelles entrées.
+
+Les dimensions des ouvertures restent inchangées. Le résultat dépend de la vitesse à l’entrée, de l’angle et de la rotation. La résistance du bord et les propriétés du cuir sont des approximations de simulation.

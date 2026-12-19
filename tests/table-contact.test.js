@@ -63,6 +63,11 @@ test('the flight solver consumes the remainder after bouncing and reports a phys
 });
 test('unsupported pocket openings capture a descending ball without a fictitious table bounce',()=>{
  const b=makePhysicsBody(0,0,.65);b.y=RADIUS+.0001;b.vy=-1;
- let pockets=0,landings=0;simulatePhysics([b],.002,{onPocket:()=>pockets++,onLanding:()=>landings++});
+ let pockets=0,landings=0;
+ const callbacks={onPocket:()=>pockets++,onLanding:()=>landings++};
+ simulatePhysics([b],.002,callbacks);
+ assert.ok(b.active&&b.pocket);
+ assert.equal(pockets,0);
+ for(let i=0;i<80;i++)simulatePhysics([b],.002,callbacks);
  assert.equal(pockets,1);assert.equal(landings,0);assert.equal(b.active,false);
 });

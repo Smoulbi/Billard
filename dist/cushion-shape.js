@@ -1,4 +1,4 @@
-import {getCushionSegments,NOSE_HEIGHT,RAIL_TOP} from './physics.js?v=1.02';
+import {getCushionSegments,NOSE_HEIGHT,RAIL_TOP} from './physics.js?v=1.04';
 
 // Cross-sections in metres [setback from the nose, height above the cloth].
 // The sloping underside clears the lower hemisphere at nose contact. The

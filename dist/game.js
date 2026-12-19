@@ -1,15 +1,15 @@
-import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball-appearance.js?v=1.02';
+import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball-appearance.js?v=1.04';
 import {createGameMenu,playerBallState} from './game-menu.js?v=0.83';
 import {createImpactAudio} from './impact-audio.js?v=0.82';
-import {ShotReplay} from './shot-replay.js?v=1.02';
-import {cushionRings} from './cushion-shape.js?v=1.03';
-import {cueElevation,contactSpin,OUTER_RAIL,CAP_BEVEL} from './cue-clearance.js?v=1.03';
-import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=1.02';
+import {ShotReplay} from './shot-replay.js?v=1.04';
+import {cushionRings} from './cushion-shape.js?v=1.04';
+import {cueElevation,contactSpin,OUTER_RAIL,CAP_BEVEL} from './cue-clearance.js?v=1.04';
+import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=1.04';
 import {createAimSmoothing,resetAimSmoothing,queueAimMovement,stepAimSmoothing} from './aim-smoothing.js?v=0.61';
 import {spinContactPoint,moveSpinTarget} from './spin-target.js';
 import {createMouseStroke,moveMouseStroke,strokeSensitivityGain} from './mouse-stroke.js?v=0.60';
 import {shotCameraProgress,SHOT_CAMERA_DURATION,SHOT_CAMERA_DELAY} from './shot-camera-transition.js';
-import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=1.02';
+import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=1.04';
 import {createFirstPersonView,resetFirstPersonAim,adjustFirstPersonHeight,freezeFirstPersonShot,currentFirstPersonPose} from './first-person-camera.js?v=1.03';
 import * as THREE from './vendor/three.module.js';
 import {configureSceneLighting} from './scene-lighting.js?v=0.99';
@@ -20,19 +20,19 @@ import {createCueEditor} from './cue-editor.js?v=1.01';
 import {drawCue} from './cue-preview.js?v=1.01';
 import {FOOT_SPOT_X, LENGTH, WIDTH, RADIUS, NOSE_HEIGHT, RAIL_TOP, CORNER_CUT, SIDE_CUT, getPockets,
   getCushionSegments, makePhysicsBody, getCueImpact, strikeBall, stopBall,
-  simulatePhysics} from './physics.js?v=1.02';
+  simulatePhysics} from './physics.js?v=1.04';
 import {getLabScenario, ShotTelemetry} from './lab.js?v=0.97';
 import {powerToCueSpeed} from './power.js';
 import {HEAD_STRING_X, clampBreakPosition, canPlaceBreakCue,
-  clampFreePosition, canPlaceFreeCue} from './placement.js?v=1.02';
+  clampFreePosition, canPlaceFreeCue} from './placement.js?v=1.04';
 import {newEightBallMatch,adjudicateEightBall,resolveEightBallDecision,
   eightBallVictoryPresentation,groupOf} from './eight-ball-rules.js?v=0.91';
-import {predictTrajectory} from './trajectory.js?v=1.02';
-import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=1.02';
+import {predictTrajectory} from './trajectory.js?v=1.04';
+import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=1.04';
 import {panCameraTarget,zoomCamera,isCameraSettingsShortcut} from './camera-controls.js?v=0.88';
 import {isFullscreenShortcut,toggleSceneFullscreen,requestSceneFullscreen} from './fullscreen.js?v=0.88';
 import {baskets,BASKET_TOP,BASKET_BOTTOM,createPocketFall,advancePocketFall,pocketLight}
-  from './pocket-fall.js?v=1.02';
+  from './pocket-fall.js?v=1.04';
 import {
   pocketMouthTrimOutline,pocketCastingOutline,
   cornerPocketInsertOutline,cornerPocketAssemblyReference,
@@ -688,7 +688,7 @@ function makeTable() {
 function placeBall(num,x,z) {
   const mesh=fallbackCtx?new THREE.Object3D():createBallMesh(num);
   mesh.position.set(x,RADIUS,z);scene.add(mesh);
-  const b={...makePhysicsBody(num,x,z),mesh};
+  const b={...makePhysicsBody(num,x,z),mesh,finish:mesh.material};
   balls.push(b); return b;
 }
 
@@ -1580,7 +1580,8 @@ function pocketBall(b,entry,time) {
   if(!fallbackCtx){
     fall.mesh=b.mesh.clone();
     fall.mesh.position.set(fall.x,fall.y,fall.z);
-    fall.finish=b.mesh.material;
+    fall.finish=b.finish;
+    b.mesh.material=b.finish;
     scene.add(fall.mesh);
   }
   fallingBalls.push(fall);
@@ -1672,6 +1673,7 @@ function physicsStep(dt) {
   const hasMotion=simulatePhysics(balls,dt,{
     cushionModel:el.cushionModel.value,
     onPocket:pocketBall,
+    onPocketBack:()=>impactAudio.playPocket(),
     // Landing speed is the incoming vertical speed, independent of table travel.
     onLanding:(_ball,speed)=>impactAudio.play('cushion',speed),
     onOffTable:b=>{
@@ -1708,7 +1710,10 @@ function physicsStep(dt) {
     lastMetricsAt=shotSimTime;
     updateLabMeasurements();syncTrailLines();
   }
-  for(const b of balls)if(b.active)syncBallMesh(b);
+  for(const b of balls)if(b.active){
+    syncBallMesh(b);
+    if(b.finish&&(b.pocket||b.mesh.material!==b.finish))shadePocketBall(b.mesh,b.finish);
+  }
   if(shotActive){
     advanceFallingBalls(dt);
     lastShotReplay?.record(shotSimTime,balls,false,fallingBalls);
@@ -2735,7 +2740,7 @@ function drawFallback() {
     ctx.restore();
   }
   for(const b of balls) {
-    if(!b.active)continue;
+    if(!b.active||b.pocket)continue;
     const r=RADIUS;
     const shadow=ctx.createRadialGradient(b.x,b.z,0,b.x+r*.12,b.z+r*.18,r*1.43);
     shadow.addColorStop(0,'#000611ed');shadow.addColorStop(.63,'#00121d85');
@@ -2745,7 +2750,9 @@ function drawFallback() {
   for(const b of balls){
     if(!b.active)continue;
     const r=RADIUS*(1+Math.min(.8,Math.max(0,(b.y??RADIUS)-RADIUS)*2));
+    if(b.pocket)ctx.globalAlpha=Math.sqrt(pocketLight(b.y));
     ctx.drawImage(ballSprite(b.num),b.x-r,b.z-r,2*r,2*r);
+    ctx.globalAlpha=1;
   }
   if(cue?.active&&!shotActive&&cueGroup.visible){
     const contact=spinContactPoint(cue,aim,contactSpin(spin),RADIUS,effectiveElevation);
