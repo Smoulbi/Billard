@@ -1,8 +1,8 @@
-# FRAME v0.98 — projet complet
+# FRAME v0.99 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 0.98 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 0.99 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -579,3 +579,11 @@ Sur le plan rapproché ramené à 400 pixels de large, le diamètre apparent est
 À la marque d’un diamètre, les coins parcourent environ 2,2 et 1,4 diamètres dans la vidéo, contre des médianes d’environ 0,2 à 0,3 et 1,1 à 1,7 dans ces essais. À cinq diamètres, la noire filmée a parcouru environ 0,6 diamètre ; les médianes simulées vont de 0,27 à 1,07. L’accord directionnel sur la pointe reste partiel (environ 114° filmés, 121–122° simulés). Ces tirs ne suffisent pas à identifier un paramètre de contact.
 
 Sur le plan large, la bille rouge de coin touche la petite bande vers 9,17 s puis la grande bande vers 9,57 s. Le rapport longitudinal d’environ 0,7 relevé sur la petite bande ne s’applique pas directement au second choc oblique. Sur une autre trajectoire rouge, un ajustement quadratique du centre coloré, dans une copie 660 × 372, donne 28 à 30 pixels/s² de ralentissement selon la fenêtre retenue entre 12,10 et 13,75 s. La cadence de lecture et la distorsion optique limitent la conversion en décélération réelle. Source : [plan large à 49 images/s](https://github.com/fronay/trackballz/blob/master/break2.mp4).
+
+## Version 0.99 — rendu de la table et tolérance des poches
+
+Les numéros et les rayures tournent avec chaque bille sur une seule sphère en résine. Le jeu réutilise les textures entre les parties. Les reflets des lampes, les ombres de contact, le grain du bois et la trame du drap bleu sont calculés localement. Le rendu 2D de secours utilise aussi des bandes profilées et des billes ombrées.
+
+L’ouverture entre les becs mesure 117,4 mm dans les coins et 130 mm sur les côtés. Les arrondis en bout de bande répondent désormais comme les mâchoires des poches. Leur coefficient de restitution passe de 0,78 à 0,48. Ce réglage de jeu favorise les entrées à vitesse modérée. Les rebonds sur la partie droite des bandes conservent leur modèle. La bille tombe lorsque son centre franchit le bord de l’ouverture, sans attraction.
+
+Pour vérifier les deux côtés de chaque poche à plusieurs vitesses, exécuter `node --test tests/pocket-tolerance.test.js`.

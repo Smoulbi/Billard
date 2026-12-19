@@ -14,7 +14,7 @@ import {pocketMouthCurve,pocketShelfCurve,pocketVisibleCurve,pocketVisibleSagitt
 
 const code=fs.readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
 const begin=code.indexOf('const feltMaterial =');
-const end=code.indexOf('function numberTexture(');
+const end=code.indexOf('function placeBall(');
 if(begin<0||end<begin)throw Error('Unable to isolate the production table constructor');
 const scene=new THREE.Scene();
 const fakeCanvas=()=>({width:0,height:0,getContext:()=>({

@@ -1,6 +1,6 @@
 // Pooltool-inspired layout imperfections: https://github.com/ekiefl/pooltool/blob/main/pooltool/layouts.py
 // This is a simulation convention, not an experimentally measured gap distribution.
-import {FOOT_SPOT_X} from './physics.js?v=0.97';
+import {FOOT_SPOT_X} from './physics.js?v=0.99';
 
 const SPACING_FACTOR=1e-3;
 

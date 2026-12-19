@@ -6,19 +6,23 @@ function createRoomEnvironment(renderer) {
   const room=new THREE.Scene();
   room.background=new THREE.Color().setRGB(.12,.14,.15);
   const shell=new THREE.Mesh(new THREE.BoxGeometry(12,7,10),
-    new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(.18,.20,.21),side:THREE.BackSide}));
+    new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(.053,.064,.08),side:THREE.BackSide}));
   room.add(shell);
-  for(const z of [-1.15,1.15]){
-    const panel=new THREE.Mesh(new THREE.PlaneGeometry(3.8,.68),
-      new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(6.0,5.8,5.3),side:THREE.DoubleSide}));
-    panel.rotation.x=Math.PI/2;panel.position.set(0,3.2,z);room.add(panel);
+  // Segmented light box and blue cloth return seen in polished resin.
+  const bed=new THREE.Mesh(new THREE.PlaneGeometry(6,3),
+    new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(.012,.19,.33)}));
+  bed.rotation.x=-Math.PI/2;bed.position.y=-.48;room.add(bed);
+  for(const z of [-.65,.65])for(const x of [-1.06,1.06]){
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.95,.36),
+      new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(12,11.9,11.6),side:THREE.DoubleSide}));
+    panel.rotation.x=Math.PI/2;panel.position.set(x,2.4,z);room.add(panel);
   }
-  const bounce=new THREE.Mesh(new THREE.PlaneGeometry(4,2.2),
-    new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(.6,.7,.74),side:THREE.DoubleSide}));
+  const bounce=new THREE.Mesh(new THREE.PlaneGeometry(3.6,.9),
+    new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(1.2,1.38,1.56),side:THREE.DoubleSide}));
   bounce.position.set(-4,1,0);bounce.rotation.y=Math.PI/2;room.add(bounce);
   const generator=new THREE.PMREMGenerator(renderer);
   try {
-    return generator.fromScene(room,.035,.1,20,{size:128});
+    return generator.fromScene(room,.012,.1,20,{size:128});
   } finally {
     generator.dispose();
     room.traverse(object=>{object.geometry?.dispose();object.material?.dispose();});
@@ -27,28 +31,28 @@ function createRoomEnvironment(renderer) {
 
 export function configureSceneLighting(renderer,scene) {
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.12;
+  renderer.toneMappingExposure=.98;
   renderer.shadowMap.enabled=true;
   // PCF uses shadow.radius, unlike PCFSoft's fixed footprint. Keep one shadow map.
   renderer.shadowMap.type=THREE.PCFShadowMap;
   const environment=createRoomEnvironment(renderer);
   scene.environment=environment.texture;
-  scene.environmentIntensity=.5;
+  scene.environmentIntensity=.72;
 
-  const hemisphere=new THREE.HemisphereLight(0xe4edf1,0x39413d,1.15);
+  const hemisphere=new THREE.HemisphereLight(0xd3e5ff,0x183341,.78);
   scene.add(hemisphere);
-  const main=new THREE.DirectionalLight(0xfff8ec,2.4);
-  main.position.set(-.9,5.2,1.1);main.castShadow=true;
+  // A single downward cone gives the bed gentle falloff and projects
+  // shadows away from the pool of light, including at the cushion noses.
+  const main=new THREE.SpotLight(0xfffaf0,18,0,.78,.26,2);
+  main.position.set(-.12,2.45,.12);main.castShadow=true;
   main.shadow.mapSize.set(2048,2048);
-  main.shadow.camera.left=-2.7;main.shadow.camera.right=2.7;
-  main.shadow.camera.top=2.7;main.shadow.camera.bottom=-2.7;
-  main.shadow.camera.near=.5;main.shadow.camera.far=12;
-  main.shadow.normalBias=.0015;main.shadow.bias=-.00006;
-  main.shadow.radius=3.2;
+  main.shadow.camera.near=.5;main.shadow.camera.far=6;
+  main.shadow.normalBias=.001;main.shadow.bias=-.00004;
+  main.shadow.radius=4;
   scene.add(main);
-  const fill=new THREE.DirectionalLight(0xd8e6ed,.65);
+  const fill=new THREE.DirectionalLight(0xe0f0ff,.48);
   fill.position.set(2,1.8,3);scene.add(fill);
-  const edge=new THREE.DirectionalLight(0xe2e9eb,.25);
+  const edge=new THREE.DirectionalLight(0xe2e9eb,.33);
   edge.position.set(.7,1.8,-2.8);scene.add(edge);
 
   // The PMREM target intentionally lives as long as the scene; only the capture

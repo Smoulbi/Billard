@@ -1,29 +1,30 @@
+import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball-appearance.js?v=0.99';
 import {createGameMenu,playerBallState} from './game-menu.js?v=0.83';
 import {createImpactAudio} from './impact-audio.js?v=0.82';
-import {ShotReplay} from './shot-replay.js?v=0.97';
+import {ShotReplay} from './shot-replay.js?v=0.99';
 import {railCutawayForView} from './rail-visibility.js?v=0.88';
-import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=0.98';
+import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=0.99';
 import {createAimSmoothing,resetAimSmoothing,queueAimMovement,stepAimSmoothing} from './aim-smoothing.js?v=0.61';
 import {spinContactPoint,moveSpinTarget} from './spin-target.js';
 import {createMouseStroke,moveMouseStroke,strokeSensitivityGain} from './mouse-stroke.js?v=0.60';
 import {shotCameraProgress,SHOT_CAMERA_DURATION,SHOT_CAMERA_DELAY} from './shot-camera-transition.js';
-import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=0.98';
+import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=0.99';
 import {createFirstPersonView,resetFirstPersonAim,adjustFirstPersonHeight,freezeFirstPersonShot,currentFirstPersonPose} from './first-person-camera.js?v=0.61';
 import * as THREE from './vendor/three.module.js';
-import {configureSceneLighting} from './scene-lighting.js?v=0.72';
+import {configureSceneLighting} from './scene-lighting.js?v=0.99';
 import {createCueModel} from './cue-model.js?v=0.75';
 import {createCueMaterials} from './cue-materials.js?v=0.75';
 import {FOOT_SPOT_X, LENGTH, WIDTH, RADIUS, CORNER_CUT, SIDE_CUT, getPockets,
   getCushionSegments, makePhysicsBody, getCueImpact, strikeBall, stopBall,
-  simulatePhysics} from './physics.js?v=0.97';
+  simulatePhysics} from './physics.js?v=0.99';
 import {getLabScenario, ShotTelemetry} from './lab.js?v=0.97';
 import {powerToCueSpeed} from './power.js';
 import {HEAD_STRING_X, clampBreakPosition, canPlaceBreakCue,
-  clampFreePosition, canPlaceFreeCue} from './placement.js?v=0.97';
+  clampFreePosition, canPlaceFreeCue} from './placement.js?v=0.99';
 import {newEightBallMatch,adjudicateEightBall,resolveEightBallDecision,
   eightBallVictoryPresentation,groupOf} from './eight-ball-rules.js?v=0.91';
-import {predictTrajectory} from './trajectory.js?v=0.97';
-import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=0.97';
+import {predictTrajectory} from './trajectory.js?v=0.99';
+import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=0.99';
 import {panCameraTarget,zoomCamera,isCameraSettingsShortcut} from './camera-controls.js?v=0.88';
 import {isFullscreenShortcut,toggleSceneFullscreen,requestSceneFullscreen} from './fullscreen.js?v=0.88';
 import {pocketCollectorRadii,
@@ -37,7 +38,6 @@ import {pocketCollectorRadii,
 // FRAME / Table de tournoi avec dynamique de sphères rigides.
 const FIXED_STEP = 1 / 240;
 const MAX_DT = 0.05;
-const BALL_COLORS = ['#f5f7ed','#e8c43b','#2c61b5','#cb3f36','#763c9b','#dd792d','#2a8753','#8a2835','#202427','#e8c43b','#2c61b5','#cb3f36','#763c9b','#dd792d','#2a8753','#8a2835'];
 
 const ids = ['replayViewButton','jumpHint','cameraDialog','cameraOptionsButton','closeCameraSettings','cameraViewSelect','cameraSettingsHint','pauseDialog','openOptionsButton','optionsButton','optionsDialog','closeOptions','resumeGame','mainMenuButton','restartMatchButton','homeOptionsButton','volumeSlider','volumeValue','playerOneBalls','playerTwoBalls','replayResume','labRailImpact','shotReplayButton','replayDialog','stopReplayButton','replayProgress','replayTime','controlModeTitle','controlModeHint','trainingEditor','spinSettings','trainingPanel','trainingEditButton','trainingClear','trainingEight','trainingNine','trainingBallSelect','trainingAdd','trainingRemove','trainingUndo','trainingRedo','trainingHistory','trainingAssist','trainingTraces','strokeSensitivityControls','strokeSensitivitySlider','strokeSensitivityValue','strokeSensitivityReset','powerModeButton','mouseStrokeHint','aimMouseButton','pushOutButton','nineBallPanel','nineBallTarget','firstPersonHeightSlider','firstPersonHeightValue','firstPersonPositionReset','firstPersonSettings','firstPersonFovSlider','firstPersonFovValue','firstPersonFovReset','gameCanvas','fullscreenButton','loadingOverlay','shotsCount','pottedCount','ballTotal','ballsProgress','statusTitle','statusText','statusIndicator','shotState','cameraName','sceneHint','placeCueButton','spinPad','spinDot','spinReset','spinType','spinCoords','impactReadout','squirtValue','elevationSlider','elevationValue','powerSlider','powerValue','powerMode','powerSpeed','breakPreset','shootButton','resetButton','viewButton','aimAssist','audioToggle','audioLabel','showTraces','labScenario','labLoad','labReplay','labExport','labDescription','labDistance','labAfterContact','labCushions','labTime','labState','calibrationRun','calibrationExport','calibrationRows','calibrationStats','calibrationHeading','cushionModel','matchOverlay','requireCall','breakerSelect','startMatch','matchPanel','modeChip','playerOne','playerTwo','playerOneGroup','playerTwoGroup','matchMessage','callPanel','calledBall','calledPockets','safetyButton','callHint','decisionOverlay','decisionText','decisionActions','victoryOverlay','victoryWinner','victoryOutcome','victoryReason','victoryNewMatch','victoryInspect'];
 const el = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
@@ -116,27 +116,6 @@ try {
       if(typeof value==='number'&&Number.isFinite(value))calibrationMeasurements[key]=value;
 }catch(_error){/* Storage is optional; the simulator works without it. */}
 
-const sharedSphere = new THREE.SphereGeometry(RADIUS, 56, 40);
-function numberPatchGeometry(){
-  const vertices=[],uvs=[],indices=[],rings=9,sides=48;
-  const radius=RADIUS*.51;
-  for(let ring=0;ring<=rings;ring++)for(let j=0;j<=sides;j++){
-    const r=radius*ring/rings,a=2*Math.PI*j/sides;
-    const x=r*Math.cos(a),z=r*Math.sin(a);
-    vertices.push(x,Math.sqrt(RADIUS**2-r**2)+.000075,z);
-    uvs.push(.5+x/(2*radius),.5+z/(2*radius));
-  }
-  for(let ring=0;ring<rings;ring++)for(let j=0;j<sides;j++){
-    const a=ring*(sides+1)+j,b=a+sides+1;
-    indices.push(a,b+1,b,a,a+1,b+1);
-  }
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
-  geometry.setIndex(indices);geometry.computeVertexNormals();
-  return geometry;
-}
-const sharedNumberPatch=numberPatchGeometry();
 const ballRotationAxis = new THREE.Vector3();
 const ballRotationQuaternion = new THREE.Quaternion();
 // Visual-only materials. None of these affect collision surfaces or damping.
@@ -144,9 +123,9 @@ const feltMaterial = new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.
   metalness:0,side:THREE.DoubleSide});
 const woodMaterial = new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0.48,
   metalness:0,clearcoat:0.22,clearcoatRoughness:0.36,envMapIntensity:0.65});
-const railMaterial = new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0.38,
-  metalness:0,clearcoat:0.22,clearcoatRoughness:0.40,envMapIntensity:0.65});
-const innerRailMaterial = new THREE.MeshStandardMaterial({color:0x086d90,
+const railMaterial = new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:0.41,
+  metalness:0,clearcoat:0.30,clearcoatRoughness:0.34,envMapIntensity:0.62});
+const innerRailMaterial = new THREE.MeshStandardMaterial({color:0x086187,
   roughness:0.96,metalness:0,side:THREE.DoubleSide});
 const cushionSeam = new THREE.MeshStandardMaterial({color:0x075375,roughness:0.98});
 const leather = new THREE.MeshStandardMaterial({color:0x101719,roughness:0.90,
@@ -156,7 +135,7 @@ const brass = new THREE.MeshStandardMaterial({color:0xaab3b5,roughness:0.34,meta
 const darkMetal = new THREE.MeshStandardMaterial({color:0x263238,roughness:0.46,metalness:0.55});
 // Distinct graphite joint replacing the gold corner plate of a real table.
 // It abuts the wooden cap, without being merged into its oversized cutout.
-const cornerInsertMaterial = new THREE.MeshStandardMaterial({color:0x455158,
+const cornerInsertMaterial = new THREE.MeshStandardMaterial({color:0x343b3e,
   roughness:0.50,metalness:0.28,side:THREE.DoubleSide});
 const cornerInsertBackingMaterial = new THREE.MeshStandardMaterial({
   color:0x101719,roughness:0.94,metalness:0,side:THREE.DoubleSide});
@@ -171,7 +150,7 @@ const brushedAluminium = new THREE.MeshStandardMaterial({color:0x9cabb1,
   roughness:0.38,metalness:0.78,side:THREE.DoubleSide});
 const lowerRevealMaterial = new THREE.MeshStandardMaterial({color:0x0a1216,
   roughness:0.62,metalness:0.28});
-const netThread = new THREE.LineBasicMaterial({color:0x68767b,transparent:true,opacity:0.45});
+const netThread = new THREE.LineBasicMaterial({color:0x526265,transparent:true,opacity:0.21});
 const railVisibilityPlanes=Array.from({length:5},()=>new THREE.Plane(new THREE.Vector3(0,1,0),1e6));
 const RAIL_TOP=0.063;
 const CAP_BOTTOM=0.024;
@@ -204,36 +183,44 @@ function canvasMap(canvas,repeatX=1,repeatY=1,colour=true){
 }
 
 function createGraphiteMaps(){
+  // Long pores in dark stained ash. Warp the grain across the plank and
+  // vary the finish separately so highlights do not look painted on.
+  const fibre=(x,y)=>y+3*Math.sin(x*.012+y*.068)+.6*Math.sin(x*.038-y*.13);
   const colour=seededTextureCanvas(1024,512,(x,y,noise)=>{
-    // Stained, sealed timber: narrow low-contrast fibres rather than broad
-    // stone-like bands. Surface relief is independent of the varnish sheen.
-    const fibre=y+2.4*Math.sin(x*.009)+.7*Math.sin(x*.037);
-    const grain=1.7*Math.sin(fibre*.36)+.65*Math.sin(fibre*1.1);
-    const pores=-1.4*Math.pow(Math.max(0,Math.sin(fibre*.73)),10);
-    const variation=grain+pores+noise*2.2;
-    return [35+variation*.86,39+variation*.92,43+variation];
+    const f=fibre(x,y);
+    const grain=3.1*Math.sin(f*.28)+1.8*Math.sin(f*1.35);
+    const pore=Math.pow(Math.max(0,Math.sin(f*.73)),12);
+    const n=grain-pore*(7+8*noise)+noise*5;
+    return [46+n,43+n,41+n];
   });
   const relief=seededTextureCanvas(1024,512,(x,y,noise)=>{
-    const fibre=y+2.4*Math.sin(x*.009)+.7*Math.sin(x*.037);
-    const grain=127+2.2*Math.sin(fibre*.36)+noise*4;
-    return [grain,grain,grain];
+    const grey=128+10*Math.sin(fibre(x,y)*.73)+noise*17;
+    return [grey,grey,grey];
   });
-  return {map:canvasMap(colour,1.4,1),bump:canvasMap(relief,1.4,1,false)};
+  return {map:canvasMap(colour,1.25,2),bump:canvasMap(relief,1.25,2,false)};
 }
 
 function createClothMaps(){
-  const colour=seededTextureCanvas(1024,512,(x,y,noise)=>{
-    const nap=.6*Math.sin(x*.28+y*.11)+.4*Math.cos(y*.53);
-    const weave=.7*((x&1)?1:-1)+.55*((y&1)?1:-1);
-    const n=nap+weave+noise*3.4;
-    return [10+n*.42,109+n*.75,147+n];
+  // One continuous colour map in table coordinates. Blend the contact
+  // shading out at the six mouths so no dark line crosses a pocket shelf.
+  const width=1536,height=768,pixelsPerMetre=540;
+  const fade=t=>Math.max(0,Math.min(1,t/.024));
+  const colour=seededTextureCanvas(width,height,(x,y,noise)=>{
+    const u=Math.abs(x-width/2)/pixelsPerMetre,v=Math.abs(y-height/2)/pixelsPerMetre;
+    const dx=LENGTH-u,dz=WIDTH-v;
+    const railX=fade(dz-CORNER_CUT+.012)*Math.exp(-Math.max(0,dx)*46);
+    const railZ=fade(dx-CORNER_CUT+.012)*fade(u-SIDE_CUT+.012)*Math.exp(-Math.max(0,dz)*46);
+    const shade=1-.31*Math.max(railX,railZ);
+    const n=noise*10+1.1*Math.sin(.53*x+.83*y)+.7*Math.sin(.38*y-.125*x);
+    return [9+n*.45,(94+n*.83)*shade,(133+n)*shade];
   });
-  const relief=seededTextureCanvas(1024,512,(x,y,noise)=>{
-    const weave=4*((x&1)?1:-1)+3*((y&1)?1:-1);
-    const grey=127+weave+noise*5;
+  const map=canvasMap(colour,pixelsPerMetre/width,pixelsPerMetre/height);
+  map.offset.set(.5,.5);
+  const relief=seededTextureCanvas(256,256,(x,y,noise)=>{
+    const grey=127+12*Math.sin((x+y)*Math.PI/2)+7*((y&1)?1:-1)+noise*32;
     return [grey,grey,grey];
   });
-  return {map:canvasMap(colour,2.4,1.2),bump:canvasMap(relief,2.4,1.2,false)};
+  return {map,bump:canvasMap(relief,9,9,false)};
 }
 
 function box(w, h, d, x, y, z, material, cast = true) {
@@ -290,6 +277,11 @@ function prism(points, bottom, height, material, bevel=0, holes=[],joinBounds=nu
     bevelEnabled:bevel>0,bevelThickness:bevelDepth,bevelSize:bevel,
     bevelSegments:bevel>0?4:0,steps:1,curveSegments:12});
   if(joinBounds)trimMatingBevel(geometry,joinBounds);
+  // Grain follows the length of the two short caps as well.
+  if(joinBounds?.minZ!=null && joinBounds?.maxZ!=null){
+    const uv=geometry.getAttribute('uv');
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),-uv.getX(i));
+  }
   const mesh=new THREE.Mesh(geometry,material);
   mesh.rotation.x=-Math.PI/2;
   mesh.position.y=bottom+bevelDepth;
@@ -302,12 +294,12 @@ function prism(points, bottom, height, material, bevel=0, holes=[],joinBounds=nu
 const cushionNoseHeight=2*RADIUS*.635;
 const basicCushionProfile=[
   [0,cushionNoseHeight],[.007,RAIL_TOP-.007],[.040,RAIL_TOP-.002],
-  [.048,RAIL_TOP],[.055,RAIL_TOP-.017],[.049,.019],[.009,.019]
+  [.048,RAIL_TOP],[.055,RAIL_TOP-.017],[.049,.002],[.001,.001]
 ];
 const pocketFacingProfile=[
   [0,cushionNoseHeight],[0,RAIL_TOP-.009],[.005,RAIL_TOP-.009],
-  [.010,RAIL_TOP-.009],[.014,RAIL_TOP-.014],[.014,.019],
-  [.002,.019]
+  [.010,RAIL_TOP-.009],[.014,RAIL_TOP-.014],[.014,.002],
+  [.001,.001]
 ];
 // One closed swept volume per rail. Each corner facing is an extension of the
 // rail's own mesh, sharing ONE common miter ring at each physical jaw.
@@ -351,6 +343,10 @@ function addCushionSweep(stations){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setIndex(indices);geometry.computeVertexNormals();
+  const uv=[];
+  for(let i=0;i<vertices.length;i+=3)
+    uv.push(vertices[i]+vertices[i+1]*.5,vertices[i+2]+vertices[i+1]*.5);
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const mesh=new THREE.Mesh(geometry,innerRailMaterial);
   mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
   return mesh;
@@ -590,7 +586,10 @@ function addFurnitureShell(layers,material,wall=0){
   const vertices=[],uvs=[],indices=[],count=furnitureContour(layers[0]).length;
   const addRings=inner=>{
     for(const layer of layers){
-      const shape=inner?{...layer,w:layer.w-2*wall,d:layer.d-2*wall,r:Math.max(.012,layer.r-wall)}:layer;
+      // Give the side collectors clearance above the load-bearing skirt.
+      const thickness=layer.y>-.31?Math.min(wall,.018):wall;
+      const shape=inner?{...layer,w:layer.w-2*thickness,d:layer.d-2*thickness,
+        r:Math.max(.012,layer.r-thickness)}:layer;
       for(const [i,[x,z]] of furnitureContour(shape).entries()){
         vertices.push(x,layer.y,z);uvs.push(i/count*4,(layer.y+.76)*3);
       }
@@ -652,14 +651,15 @@ function makeTable() {
   const graphite=createGraphiteMaps();
   for(const material of [woodMaterial,railMaterial,apronMaterial]){
     material.map=graphite.map;material.bumpMap=graphite.bump;
-    material.bumpScale=0.00010;material.needsUpdate=true;
+    material.bumpScale=.00025;material.needsUpdate=true;
   }
   const felt=createClothMaps();
   feltMaterial.map=felt.map;feltMaterial.bumpMap=felt.bump;
-  feltMaterial.bumpScale=0.00010;feltMaterial.needsUpdate=true;
+  feltMaterial.bumpScale=.00024;feltMaterial.needsUpdate=true;
+  innerRailMaterial.bumpMap=felt.bump;innerRailMaterial.bumpScale=.00018;
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(200,200),
-    new THREE.MeshStandardMaterial({color:0x101719,roughness:0.97}));
+    new THREE.MeshStandardMaterial({color:0x111a22,roughness:0.97}));
   floor.rotation.x=-Math.PI/2;floor.position.y=-0.76;floor.receiveShadow=true;scene.add(floor);
   // Tournament slate and continuous hardwood supporting frame. Pockets
   // remain real cut-outs through both the slate and the under-bed.
@@ -770,49 +770,9 @@ function makeTable() {
   }
 }
 
-function numberTexture(number) {
-  const c = document.createElement('canvas');c.width=256;c.height=256;
-  const ctx=c.getContext('2d');
-  ctx.clearRect(0,0,256,256);
-  ctx.fillStyle='#faf8ed';ctx.beginPath();ctx.arc(128,128,120,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle='#dfdccb';ctx.lineWidth=4;ctx.stroke();
-  ctx.fillStyle='#171717';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.font=`700 ${number<10?145:112}px Arial`;ctx.fillText(String(number),128,135);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
-}
-
-function ballMesh(number) {
-  const group=new THREE.Group();
-  const color=BALL_COLORS[number];
-  // Pigment and number printing sit under the same polished resin finish.
-  // Keep the patches lit like the sphere rather than glowing independently.
-  const resin={roughness:0.18,metalness:0,clearcoat:1,clearcoatRoughness:0.085};
-  let body;
-  if(number>=9) {
-    body = new THREE.Mesh(sharedSphere,new THREE.MeshPhysicalMaterial({color:0xf5f4e9,
-      ...resin}));
-    const band=new THREE.Mesh(new THREE.SphereGeometry(RADIUS*1.001,56,24,
-      0,Math.PI*2,Math.PI*0.35,Math.PI*0.30),
-    new THREE.MeshPhysicalMaterial({color:new THREE.Color(color),...resin}));
-    band.castShadow=true;group.add(band);
-  } else {
-    body=new THREE.Mesh(sharedSphere,new THREE.MeshPhysicalMaterial({color:new THREE.Color(color),
-      ...resin}));
-  }
-  body.castShadow=true;body.receiveShadow=true;group.add(body);
-  if(number!==0) {
-    const decal=new THREE.MeshPhysicalMaterial({map:numberTexture(number),...resin,
-      alphaTest:0.5,polygonOffset:true,polygonOffsetFactor:-1,side:THREE.DoubleSide});
-    for(const turn of [0,Math.PI]){
-      const patch=new THREE.Mesh(sharedNumberPatch,decal);
-      patch.rotation.x=turn;patch.receiveShadow=true;group.add(patch);
-    }
-  }
-  scene.add(group);return group;
-}
-
 function placeBall(num,x,z) {
-  const mesh=ballMesh(num);mesh.position.set(x,RADIUS,z);
+  const mesh=fallbackCtx?new THREE.Object3D():createBallMesh(num);
+  mesh.position.set(x,RADIUS,z);scene.add(mesh);
   const b={...makePhysicsBody(num,x,z),mesh};
   balls.push(b); return b;
 }
@@ -823,23 +783,7 @@ function clearTable() {
   fallingBalls=[];
   boardRevision++;
   placementMode=false;placementPointer=null;
-  const disposedMaterials=new Set();
-  const disposedTextures=new Set();
-  for(const b of balls) {
-    scene.remove(b.mesh);
-    b.mesh.traverse(obj=>{
-      if(obj.geometry && obj.geometry!==sharedSphere&&obj.geometry!==sharedNumberPatch)
-        obj.geometry.dispose();
-      if(obj.material&&!disposedMaterials.has(obj.material)) {
-        disposedMaterials.add(obj.material);
-        if(obj.material.map?.isTexture&&!disposedTextures.has(obj.material.map)) {
-          disposedTextures.add(obj.material.map);
-          obj.material.map.dispose();
-        }
-        obj.material.dispose();
-      }
-    });
-  }
+  for(const b of balls)scene.remove(b.mesh);
   balls=[]; shotCount=0;shotActive=false;scratchedThisShot=false;pocketsThisShot=0;miscuedThisShot=false;accumulator=0;
   shotSimTime=0;telemetry=null;lastMetricsAt=0;
   if(cueTrailLine)cueTrailLine.visible=false;
@@ -2708,14 +2652,15 @@ function drawFallback() {
     ctx.beginPath();outline.forEach(([x,z],i)=>i===0?ctx.moveTo(x,z):ctx.lineTo(x,z));
     ctx.closePath();ctx.fillStyle=gradient;ctx.fill();
   }
-  const cloth=ctx.createLinearGradient(-LENGTH,-WIDTH,LENGTH,WIDTH);
-  cloth.addColorStop(0,'#1f90ba');cloth.addColorStop(.48,'#087caa');cloth.addColorStop(1,'#076389');
+  const cloth=ctx.createRadialGradient(-.12,-.08,.1,0,0,LENGTH*1.14);
+  cloth.addColorStop(0,'#208fbc');cloth.addColorStop(.48,'#127eae');cloth.addColorStop(1,'#085b82');
   outlineTournamentCloth(ctx);ctx.fillStyle=cloth;ctx.fill();
   // The old 24 mm outline darkened 12 mm of felt around every opening in
   // Canvas2D, visually recreating an oversized pocket even after fixing the
   // actual mesh. Keep only a narrow textile edge seam.
   ctx.strokeStyle='#074d70';ctx.lineWidth=.006;ctx.stroke();
   if(cuePlacementAvailable()&&(breakPlacementAvailable()||match?.ballInHand==='head')) {
+    ctx.save();ctx.clip();
     ctx.fillStyle=placementMode?'#b9ea8950':'#b9ea892b';
     ctx.fillRect(-LENGTH,-WIDTH,LENGTH+HEAD_STRING_X,2*WIDTH);
     ctx.beginPath();ctx.setLineDash([.026,.015]);ctx.moveTo(HEAD_STRING_X,-WIDTH);
@@ -2723,9 +2668,24 @@ function drawFallback() {
     ctx.stroke();ctx.setLineDash([]);
     ctx.font='500 .025px Arial';ctx.textAlign='center';ctx.fillStyle='#d6efc5';
     ctx.fillText('ZONE DE CASSE',(-LENGTH+HEAD_STRING_X)/2,-WIDTH+.075);
+    ctx.restore();
+  }
+  // Shape the cushions around the same twelve jaws as the 3D table.
+  const segments=getCushionSegments();
+  for(const rail of segments){
+    if(rail.kind!=='rail')continue;
+    const {x0,z0,x1,z1,nx,nz}=rail;
+    const facing=(x,z)=>segments.find(f=>f.kind==='facing'&&f.x0===x&&f.z0===z);
+    const a=facing(x0,z0),b=facing(x1,z1);
+    const edge=ctx.createLinearGradient(x0,z0,x0-.05*nx,z0-.05*nz);
+    edge.addColorStop(0,'#053e62');edge.addColorStop(.34,'#167ca7');
+    edge.addColorStop(.85,'#2899c3');edge.addColorStop(1,'#0e6189');
+    ctx.beginPath();ctx.moveTo(x0,z0);ctx.lineTo(x1,z1);ctx.lineTo(b.x1,b.z1);
+    ctx.lineTo(x1-.05*nx,z1-.05*nz);ctx.lineTo(x0-.05*nx,z0-.05*nz);
+    ctx.lineTo(a.x1,a.z1);ctx.closePath();ctx.fillStyle=edge;ctx.fill();
   }
   // Same rubber facings as the 3D meshes and the collision engine.
-  ctx.lineCap='round';ctx.lineWidth=.013;ctx.strokeStyle='#075375';
+  ctx.lineCap='round';ctx.lineWidth=.005;ctx.strokeStyle='#075375';
   for(const face of getCushionSegments()) {
     if(face.kind!=='facing')continue;
     ctx.beginPath();ctx.moveTo(face.x0,face.z0);ctx.lineTo(face.x1,face.z1);ctx.stroke();
@@ -2744,8 +2704,11 @@ function drawFallback() {
   ctx.fillStyle='#c7d2d3';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.font='700 .040px Arial';ctx.fillText('FRAME',0,WIDTH+.116);
   ctx.fillStyle='#657b85';ctx.font='500 .017px Arial';ctx.fillText('TOURNAMENT SERIES  /  9 FT',0,WIDTH+.139);
-  for(const sideX of [-1,1])for(const sideZ of [-1,1]) {
-    ctx.fillStyle='#566168';ctx.fillRect(sideX<0?-LENGTH-.13:LENGTH+.065,sideZ<0?-WIDTH-.145:WIDTH+.065,.065,.080);
+  for(const pocket of getPockets()){
+    if(pocket.kind!=='corner')continue;
+    ctx.beginPath();
+    cornerPocketInsertOutline(pocket,CORNER_CUT).forEach(([x,z],i)=>i?ctx.lineTo(x,z):ctx.moveTo(x,z));
+    ctx.closePath();ctx.fillStyle='#41494b';ctx.fill();
   }
 
   // The same sampled positions are rendered in the WebGL and Canvas2D paths.
@@ -2791,24 +2754,24 @@ function drawFallback() {
 
   for(const b of balls) {
     if(!b.active)continue;
+    const r=RADIUS;
+    const shadow=ctx.createRadialGradient(b.x,b.z,0,b.x+r*.12,b.z+r*.18,r*1.43);
+    shadow.addColorStop(0,'#000611ed');shadow.addColorStop(.63,'#00121d85');
+    shadow.addColorStop(1,'#00121d00');ctx.fillStyle=shadow;
+    ctx.fillRect(b.x-2*r,b.z-2*r,4*r,4*r);
+  }
+  for(const b of balls){
+    if(!b.active)continue;
     const r=RADIUS*(1+Math.min(.8,Math.max(0,(b.y??RADIUS)-RADIUS)*2));
-    ctx.beginPath();ctx.arc(b.x+r*.12,b.z+r*.16,r*1.1,0,Math.PI*2);ctx.fillStyle='#00111777';ctx.fill();
-    const grad=ctx.createRadialGradient(b.x-r*.35,b.z-r*.42,r*.05,b.x,b.z,r*1.25);
-    grad.addColorStop(0,'#ffffff');grad.addColorStop(.13,b.num===0?'#f7f7ef':BALL_COLORS[b.num]);
-    grad.addColorStop(.7,b.num===0?'#d2d9d3':BALL_COLORS[b.num]);grad.addColorStop(1,'#101c1d');
-    ctx.fillStyle=grad;ctx.beginPath();ctx.arc(b.x,b.z,r,0,Math.PI*2);ctx.fill();
-    if(b.num>=9){ctx.fillStyle='#f3f3e9';ctx.fillRect(b.x-r*.9,b.z-r*.5,r*1.8,r*.24);ctx.fillRect(b.x-r*.9,b.z+r*.32,r*1.8,r*.24);}
-    if(b.num>0){
-      ctx.beginPath();ctx.arc(b.x,b.z,r*.52,0,Math.PI*2);ctx.fillStyle='#f8f7eb';ctx.fill();
-      ctx.fillStyle='#202523';ctx.font=`700 ${r*.8}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.num,b.x,b.z+r*.04);
-    }
+    ctx.drawImage(ballSprite(b.num),b.x-r,b.z-r,2*r,2*r);
   }
   for(const fall of fallingBalls){
     const fraction=Math.max(0,Math.min(1,(fall.y+RADIUS)/(2*RADIUS)));
     if(fraction<=0)continue;
-    ctx.beginPath();ctx.arc(fall.x,fall.z,RADIUS*Math.max(.1,fraction),0,Math.PI*2);
-    ctx.fillStyle=fall.num===0?'#dfdfdc':BALL_COLORS[fall.num];
-    ctx.globalAlpha=fraction;ctx.fill();ctx.globalAlpha=1;
+    const r=RADIUS*fraction;
+    ctx.globalAlpha=fraction;
+    ctx.drawImage(ballSprite(fall.num),fall.x-r,fall.z-r,2*r,2*r);
+    ctx.globalAlpha=1;
   }
   ctx.restore();
 }
@@ -2823,6 +2786,9 @@ function init() {
     scene.fog=new THREE.Fog(0x0c1619,5.3,11);
     camera=new THREE.PerspectiveCamera(40,1,0.01,100);updateCamera();
     configureSceneLighting(renderer,scene);
+    const shadows=createContactShadows();
+    scene.add(shadows.mesh);
+    scene.onBeforeRender=()=>shadows.update(balls,replayPlayback);
     makeTable();makeCueAndGuides();newGame();setPower(el.powerSlider.value);bindControls();resize();
     new ResizeObserver(resize).observe(el.gameCanvas);
     renderer.setAnimationLoop(animate);

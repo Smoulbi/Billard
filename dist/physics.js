@@ -18,8 +18,9 @@ export const LENGTH = 1.27;
 export const FOOT_SPOT_X = LENGTH / 2;
 export const WIDTH = 0.635;
 export const RADIUS = 0.028575;
-export const CORNER_CUT = 0.0808;
-export const SIDE_CUT = 0.0648;
+// Jaw-to-jaw openings near the wide end of WPA tournament dimensions.
+export const CORNER_CUT = 0.1174 / Math.SQRT2;
+export const SIDE_CUT = 0.130 / 2;
 export const NOSE_HEIGHT = 2 * RADIUS * 0.635; // WPA: 63.5% of ball diameter
 const NOSE_VERTICAL_OFFSET = NOSE_HEIGHT - RADIUS;
 const NOSE_REACH = Math.sqrt(RADIUS ** 2 - NOSE_VERTICAL_OFFSET ** 2);
@@ -53,7 +54,8 @@ export const PHYSICS = Object.freeze({
   // impact speed and angle). The previous snooker rail model is separate.
   cushionRestitution: CUSHION_PROFILES.pool.restitution,
   cushionFriction: CUSHION_PROFILES.pool.friction, // lower bound, not a constant live pool coefficient
-  facingRestitution: 0.78,
+  // Gameplay tuning for the softer pocket jaws, independent of straight banks.
+  facingRestitution: 0.48,
   facingFriction: 0.20,
   cueEffectiveMass: 0.55, // longitudinal effective cue mass, kg
   cueTipEffectiveMass: 0.018, // low-deflection shaft-end mass, kg
@@ -560,9 +562,12 @@ function advanceAll(balls, dt, profile,model) {
 
 function closestRailPoint(x, z, rail) {
   const sx = rail.x1 - rail.x0, sz = rail.z1 - rail.z0;
-  const t = Math.max(0, Math.min(1,
-    ((x - rail.x0) * sx + (z - rail.z0) * sz) / (sx * sx + sz * sz)));
-  return {x: rail.x0 + t * sx, z: rail.z0 + t * sz};
+  const projection = ((x - rail.x0) * sx + (z - rail.z0) * sz) / (sx * sx + sz * sz);
+  const t = Math.max(0, Math.min(1, projection));
+  // A rounded jaw belongs to both capsules. Only the facing should resolve
+  // hits past the end of the straight, regardless of rail traversal order.
+  return {x: rail.x0 + t * sx, z: rail.z0 + t * sz,
+    beyondRail: rail.kind==='rail' && t!==projection};
 }
 
 function cushionNormalSpeed(b, nx, nz) {
@@ -588,6 +593,7 @@ function railTimeOfImpact(b, rail, duration, profile,model) {
   const dx = b.x - closest.x, dz = b.z - closest.z;
   const distance = Math.hypot(dx, dz);
   if (distance <= NOSE_REACH + CONTACT_EPS) {
+    if (closest.beyondRail) return Infinity;
     const nx = distance > 1e-9 ? dx / distance : rail.nx;
     const nz = distance > 1e-9 ? dz / distance : rail.nz;
     return railApproachSpeed(b,nx,nz,rail,profile,model) < -1e-7 ? 0 : Infinity;
@@ -626,6 +632,10 @@ function railTimeOfImpact(b, rail, duration, profile,model) {
     const mid = (lo + hi) * 0.5;
     if (distanceToRailSquared(b, rail, mid, profile,model) > NOSE_REACH ** 2) lo = mid;
     else hi = mid;
+  }
+  if (rail.kind==='rail') {
+    const hit = predictAtTime(b,hi,profile,model);
+    if (closestRailPoint(hit.x,hit.z,rail).beyondRail) return Infinity;
   }
   return hi;
 }
@@ -707,7 +717,7 @@ function bounceCushion(b, rail, profile = DEFAULT_CUSHION_PROFILE,
   const closest = closestRailPoint(b.x, b.z, rail);
   const dx = b.x - closest.x, dz = b.z - closest.z;
   const distance = Math.hypot(dx, dz);
-  if (distance > NOSE_REACH + CONTACT_EPS) return 0;
+  if (closest.beyondRail || distance > NOSE_REACH + CONTACT_EPS) return 0;
 
   const nx = distance > 1e-9 ? dx / distance : rail.nx;
   const nz = distance > 1e-9 ? dz / distance : rail.nz;
