@@ -342,11 +342,18 @@ export function cornerPocketAssemblyReference(p,cornerCut,steps=64){
   const railB=[jawB[0]+p.sx*CORNER_RAIL_REAR_TOP,jawB[1]];
   const capApoint=outer[0],capBpoint=outer.at(-1);
   const nearA=inner.at(-1),nearB=inner[0];
-  const graphite=[railA,...outer,railB,rubberStartB,rubberEndB,
-    ...inner,rubberEndA,rubberStartA];
+  // Recess the supporting block behind the sloping rubber below the nose.
+  // The thin top plate still follows the original cloth seam.
+  const graphiteOutline=(inset=0)=>{
+    const behindA=([x,z])=>[x,z+p.sz*inset];
+    const behindB=([x,z])=>[x+p.sx*inset,z];
+    return [railA,...outer,railB,behindB(rubberStartB),behindB(rubberEndB),
+      ...inner,behindA(rubberEndA),behindA(rubberStartA)];
+  };
+  const graphite=graphiteOutline();
   return {jawA,jawB,railA,railB,capA:capApoint,capB:capBpoint,
     nearA,nearB,rubberStartA,rubberStartB,rubberEndA,rubberEndB,
-    faceEndA:endA,faceEndB:endB,graphite,openingCircle:opening};
+    faceEndA:endA,faceEndB:endB,graphite,backing:graphiteOutline(.006),openingCircle:opening};
 }
 
 export function cornerPocketInsertOutline(p,cornerCut,steps=64){

@@ -3,11 +3,11 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as THREE from '../dist/vendor/three.module.js';
-import {LENGTH, WIDTH, RADIUS, CORNER_CUT, SIDE_CUT,
+import {LENGTH, WIDTH, RADIUS, NOSE_HEIGHT, RAIL_TOP, CORNER_CUT, SIDE_CUT,
   getPockets, getCushionSegments} from '../dist/physics.js';
 import {pocketMouthCurve,pocketShelfCurve,pocketVisibleCurve,pocketVisibleSagitta,
   pocketShelfLinerOutline,pocketCollectorArcPoint,pocketCollectorRadii,
-  pocketMouthTrimOutline,pocketCastingOutline,cornerPocketInsertOutline,
+  pocketMouthTrimOutline,pocketCastingOutline,cornerPocketInsertOutline,cornerPocketAssemblyReference,
   tableClothBoundary,tableSlateBoundary,pocketWellOutline,pocketReferenceGeometry,
   longRailCapEnds,shortRailCapEnds,RAIL_CAP_INNER_OFFSET}
   from '../dist/table-pocket-geometry.js';
@@ -21,11 +21,11 @@ const fakeCanvas=()=>({width:0,height:0,getContext:()=>({
   createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
   putImageData(){},clearRect(){},fillText(){},
 })});
-const context={THREE,scene,LENGTH,WIDTH,RADIUS,CORNER_CUT,SIDE_CUT,
+const context={THREE,scene,LENGTH,WIDTH,RADIUS,NOSE_HEIGHT,RAIL_TOP,CORNER_CUT,SIDE_CUT,
   getPockets,getCushionSegments,pocketMouthCurve,pocketShelfCurve,pocketVisibleCurve,pocketVisibleSagitta,
   pocketShelfLinerOutline,tableSlateBoundary,
   pocketCollectorArcPoint,pocketCollectorRadii,
-  pocketMouthTrimOutline,pocketCastingOutline,cornerPocketInsertOutline,
+  pocketMouthTrimOutline,pocketCastingOutline,cornerPocketInsertOutline,cornerPocketAssemblyReference,
   tableClothBoundary,pocketWellOutline,pocketReferenceGeometry,
   longRailCapEnds,shortRailCapEnds,RAIL_CAP_INNER_OFFSET,
   document:{createElement:fakeCanvas}};

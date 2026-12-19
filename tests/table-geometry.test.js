@@ -1,10 +1,11 @@
 import test from 'node:test';
+import {Triangle,Vector3} from '../dist/vendor/three.module.js';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import {LENGTH,WIDTH,RADIUS,CORNER_CUT,SIDE_CUT,getPockets,getCushionSegments} from '../dist/physics.js';
+import {LENGTH,WIDTH,RADIUS,NOSE_HEIGHT,RAIL_TOP,CORNER_CUT,SIDE_CUT,getPockets,getCushionSegments} from '../dist/physics.js';
 import {tableClothBoundary,pocketWellOutline} from '../dist/table-pocket-geometry.js';
 
 const cwd=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -59,14 +60,14 @@ test('v0.54 has a single graphite insert per corner and no detached rubber patch
     'each single-piece graphite insert has ONE matching dark foundation');
   for(const plate of group('cornerInsertMaterial')){
     const {min,max}=bounds(plate);
-    assert.ok(Math.abs(min[1]-.0585)<1e-5,
+    assert.ok(Math.abs(min[1]-(RAIL_TOP-.0045))<1e-5,
       'the graphite portion must be a thin horizontal plate, not a tall wall');
-    assert.ok(Math.abs(max[1]-.063)<1e-5,
+    assert.ok(Math.abs(max[1]-RAIL_TOP)<1e-5,
       'graphite plates finish flush with the wooden rail tops');
   }
   for(const backing of group('cornerInsertBackingMaterial')){
     const {min,max}=bounds(backing);
-    assert.ok(Math.abs(min[1]-.024)<1e-5&&Math.abs(max[1]-.0585)<1e-5,
+    assert.ok(Math.abs(min[1]-.024)<1e-5&&Math.abs(max[1]-(RAIL_TOP-.0045))<1e-5,
       'dark supports end precisely where the thin graphite plate starts');
   }
   assert.equal(group('leather').length,getPockets().length*4);
@@ -114,8 +115,8 @@ test('v0.54 has a single graphite insert per corner and no detached rubber patch
   const nearly=(a,b)=>Math.abs(a-b)<1e-5;
   for(const mesh of [...group('railMaterial'),...group('pearlMaterial'),
     ...group('sightInsetMaterial')])
-    assert.ok(nearly(top(mesh),.063),
-      `rail and pearl inlay must be flush at y=0.063, got ${top(mesh)}`);
+    assert.ok(nearly(top(mesh),RAIL_TOP),
+      `rail and pearl inlay must be flush at y=${RAIL_TOP}, got ${top(mesh)}`);
 
   // Four black support pads lie exactly on the graphical ground at y=-0.760.
   const soles=group('lowerRevealMaterial').filter(mesh=>
@@ -128,6 +129,44 @@ test('v0.54 has a single graphite insert per corner and no detached rubber patch
     return Math.min(...ys)<-.65&&Math.max(...ys)>-.34;
   });
   assert.equal(largeLegs.length,4,'four structural corner legs support the cabinet');
+});
+
+test('a grounded 57.15 mm ball stands above the entire rail assembly and touches only the nose',()=>{
+  const meshes=productionMeshes();
+  const bed=bounds(meshes.find(m=>m.material==='feltMaterial')).max[1];
+  assert.ok(Math.abs(bed)<1e-7,'the cloth must coincide with the physical bed');
+  assert.equal(2*RADIUS,.05715);
+  assert.equal(RAIL_TOP,.045);
+  assert.equal(NOSE_HEIGHT,2*RADIUS*.635);
+  const reach=Math.sqrt(RADIUS**2-(NOSE_HEIGHT-RADIUS)**2);
+  for(const mesh of meshes){
+    const {max}=bounds(mesh);
+    assert.ok(max[1]<=RAIL_TOP+1e-6,`${mesh.material} sticks above the rail`);
+    if(mesh.material!=='innerRailMaterial')continue;
+    assert.ok(Math.abs(2*RADIUS-(max[1]-bed)-.01215)<1e-6);
+  }
+  // Check real triangle-to-sphere clearance, including the undercut below
+  // the nose and the return at the foot of the cushion.
+  const triangles=meshes.filter(m=>m.material==='innerRailMaterial')
+    .flatMap(m=>m.triangles.map(t=>new Triangle(...t.map(i=>new Vector3(...m.vertices[i])))));
+  const closest=new Vector3();
+  for(const rail of getCushionSegments().filter(r=>r.kind==='rail')){
+    const centre=new Vector3((rail.x0+rail.x1)/2+rail.nx*reach,RADIUS,
+      (rail.z0+rail.z1)/2+rail.nz*reach);
+    const gap=Math.min(...triangles.map(t=>t.closestPointToPoint(centre,closest).distanceTo(centre)))-RADIUS;
+    assert.ok(Math.abs(gap)<1e-6,`ball-to-cushion gap at contact: ${gap} m`);
+  }
+});
+
+test('the 18 diamond sights are centred 3 11/16 inches behind the nose',()=>{
+  for(const mesh of productionMeshes().filter(m=>m.material==='pearlMaterial')){
+    const {min,max,size}=bounds(mesh);
+    const long=size[0]>size[2],axis=long?2:0;
+    const offset=Math.abs((min[axis]+max[axis])/2)-(long?WIDTH:LENGTH);
+    assert.ok(Math.abs(offset-3.6875*.0254)<1e-6);
+    assert.ok(size[axis]>=.01111&&size[axis]<=.015875);
+    assert.ok(size[2-axis]>=.0254&&size[2-axis]<=.03175);
+  }
 });
 
 test('facing joins have no vertical fin above the nose and taper toward the pocket',()=>{
@@ -150,7 +189,7 @@ test('facing joins have no vertical fin above the nose and taper toward the pock
     assert.ok(jawNose.every(v=>v[1]<=2*RADIUS*.635+1e-6),
       'no raised vertical fin may sit directly above the physical jaw nose');
     const end=section(face.x1,face.z1);
-    assert.ok(Math.abs(Math.max(...end.map(v=>v[1]))-.054)<1e-6,
+    assert.ok(Math.abs(Math.max(...end.map(v=>v[1]))-(RAIL_TOP-.004))<1e-6,
       'the narrow facing still descends toward the pocket');
     assert.ok(end.some(v=>Math.hypot(v[0]-face.x1,v[2]-face.z1)>.009&&v[1]>.04),
       'the facing has a real shoulder normal to its segment, not a collapsed fin');

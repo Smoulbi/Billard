@@ -1,8 +1,8 @@
-# FRAME v0.99 — projet complet
+# FRAME v1.00 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 0.99 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 1.00 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -587,3 +587,9 @@ Les numéros et les rayures tournent avec chaque bille sur une seule sphère en 
 L’ouverture entre les becs mesure 117,4 mm dans les coins et 130 mm sur les côtés. Les arrondis en bout de bande répondent désormais comme les mâchoires des poches. Leur coefficient de restitution passe de 0,78 à 0,48. Ce réglage de jeu favorise les entrées à vitesse modérée. Les rebonds sur la partie droite des bandes conservent leur modèle. La bille tombe lorsque son centre franchit le bord de l’ouverture, sans attraction.
 
 Pour vérifier les deux côtés de chaque poche à plusieurs vitesses, exécuter `node --test tests/pocket-tolerance.test.js`.
+
+## Version 1.00 — hauteur des bandes
+
+Sur la table de 9 pieds, la surface de jeu mesure 2,54 × 1,27 m et se trouve à 76 cm du sol. Le tapis visible et le plan physique sont désormais au même niveau. Le nez des bandes reste à 36,29 mm au-dessus du tapis, soit 63,5 % du diamètre des billes, conformément aux [spécifications WPA, sections 2, 5 à 7 et 16](https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf).
+
+Le dessus du cadre, les plaques de coin et les 18 repères sont alignés à 45 mm. Cette hauteur reprend le seuil de franchissement des bandes déjà utilisé pour les sauts. La WPA fixe la hauteur du nez et laisse le choix de la hauteur du cadre. Une bille de 57,15 mm dépasse donc le cadre de 12,15 mm. Les ouvertures des poches et les coefficients de rebond de la v0.99 sont conservés.

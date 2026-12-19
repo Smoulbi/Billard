@@ -1,39 +1,39 @@
-import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball-appearance.js?v=0.99';
+import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball-appearance.js?v=1.00';
 import {createGameMenu,playerBallState} from './game-menu.js?v=0.83';
 import {createImpactAudio} from './impact-audio.js?v=0.82';
-import {ShotReplay} from './shot-replay.js?v=0.99';
+import {ShotReplay} from './shot-replay.js?v=1.00';
 import {railCutawayForView} from './rail-visibility.js?v=0.88';
-import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=0.99';
+import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=1.00';
 import {createAimSmoothing,resetAimSmoothing,queueAimMovement,stepAimSmoothing} from './aim-smoothing.js?v=0.61';
 import {spinContactPoint,moveSpinTarget} from './spin-target.js';
 import {createMouseStroke,moveMouseStroke,strokeSensitivityGain} from './mouse-stroke.js?v=0.60';
 import {shotCameraProgress,SHOT_CAMERA_DURATION,SHOT_CAMERA_DELAY} from './shot-camera-transition.js';
-import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=0.99';
+import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=1.00';
 import {createFirstPersonView,resetFirstPersonAim,adjustFirstPersonHeight,freezeFirstPersonShot,currentFirstPersonPose} from './first-person-camera.js?v=0.61';
 import * as THREE from './vendor/three.module.js';
 import {configureSceneLighting} from './scene-lighting.js?v=0.99';
 import {createCueModel} from './cue-model.js?v=0.75';
 import {createCueMaterials} from './cue-materials.js?v=0.75';
-import {FOOT_SPOT_X, LENGTH, WIDTH, RADIUS, CORNER_CUT, SIDE_CUT, getPockets,
+import {FOOT_SPOT_X, LENGTH, WIDTH, RADIUS, NOSE_HEIGHT, RAIL_TOP, CORNER_CUT, SIDE_CUT, getPockets,
   getCushionSegments, makePhysicsBody, getCueImpact, strikeBall, stopBall,
-  simulatePhysics} from './physics.js?v=0.99';
+  simulatePhysics} from './physics.js?v=1.00';
 import {getLabScenario, ShotTelemetry} from './lab.js?v=0.97';
 import {powerToCueSpeed} from './power.js';
 import {HEAD_STRING_X, clampBreakPosition, canPlaceBreakCue,
-  clampFreePosition, canPlaceFreeCue} from './placement.js?v=0.99';
+  clampFreePosition, canPlaceFreeCue} from './placement.js?v=1.00';
 import {newEightBallMatch,adjudicateEightBall,resolveEightBallDecision,
   eightBallVictoryPresentation,groupOf} from './eight-ball-rules.js?v=0.91';
-import {predictTrajectory} from './trajectory.js?v=0.99';
-import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=0.99';
+import {predictTrajectory} from './trajectory.js?v=1.00';
+import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=1.00';
 import {panCameraTarget,zoomCamera,isCameraSettingsShortcut} from './camera-controls.js?v=0.88';
 import {isFullscreenShortcut,toggleSceneFullscreen,requestSceneFullscreen} from './fullscreen.js?v=0.88';
 import {pocketCollectorRadii,
   pocketMouthTrimOutline,pocketCastingOutline,
-  cornerPocketInsertOutline,
+  cornerPocketInsertOutline,cornerPocketAssemblyReference,
   pocketShelfLinerOutline,tableClothBoundary,tableSlateBoundary,pocketWellOutline,
   pocketReferenceGeometry,
   longRailCapEnds,shortRailCapEnds,RAIL_CAP_INNER_OFFSET}
-  from './table-pocket-geometry.js';
+  from './table-pocket-geometry.js?v=1.00';
 
 // FRAME / Table de tournoi avec dynamique de sphères rigides.
 const FIXED_STEP = 1 / 240;
@@ -152,7 +152,7 @@ const lowerRevealMaterial = new THREE.MeshStandardMaterial({color:0x0a1216,
   roughness:0.62,metalness:0.28});
 const netThread = new THREE.LineBasicMaterial({color:0x526265,transparent:true,opacity:0.21});
 const railVisibilityPlanes=Array.from({length:5},()=>new THREE.Plane(new THREE.Vector3(0,1,0),1e6));
-const RAIL_TOP=0.063;
+const SIGHT_OFFSET=.0936625; // WPA §6, 3 11/16 inches from the cushion nose
 const CAP_BOTTOM=0.024;
 const OUTER_RAIL=0.172;
 
@@ -288,23 +288,22 @@ function prism(points, bottom, height, material, bevel=0, holes=[],joinBounds=nu
   mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
 }
 
-// Seven-sided, K55-like *visual* cross-section. The nose is placed on the exact
-// unchanged physics rail line at the WPA nose height; only the rear shoulder
-// rises to meet the timber cap. This geometry is never used for collisions.
-const cushionNoseHeight=2*RADIUS*.635;
+// Cross-sections in metres [setback from the nose, height above the cloth].
+// The sloping underside clears the lower hemisphere at nose contact. The
+// short fold at the foot closes the gap at the edge of the cloth mesh.
+// Start at the rear foot so the fan closing each end stays inside the profile.
 const basicCushionProfile=[
-  [0,cushionNoseHeight],[.007,RAIL_TOP-.007],[.040,RAIL_TOP-.002],
-  [.048,RAIL_TOP],[.055,RAIL_TOP-.017],[.049,.002],[.001,.001]
+  [.049,-.001],[.0002,0],[.012,.003],[0,NOSE_HEIGHT],
+  [.006,NOSE_HEIGHT+.002],[.040,RAIL_TOP-.001],[.048,RAIL_TOP],[.055,.028]
 ];
 const pocketFacingProfile=[
-  [0,cushionNoseHeight],[0,RAIL_TOP-.009],[.005,RAIL_TOP-.009],
-  [.010,RAIL_TOP-.009],[.014,RAIL_TOP-.014],[.014,.002],
-  [.001,.001]
+  [.014,-.001],[.0002,0],[.010,.002],[0,NOSE_HEIGHT],
+  [.002,NOSE_HEIGHT+.001],[.006,RAIL_TOP-.005],[.010,RAIL_TOP-.004],[.014,.033]
 ];
 // One closed swept volume per rail. Each corner facing is an extension of the
 // rail's own mesh, sharing ONE common miter ring at each physical jaw.
 // There is no zero-length strip between incompatible profiles at a jaw;
-// adjacent surfaces share the same seven cross-section vertices.
+// adjacent surfaces share the same cross-section vertices.
 function addCushionSweep(stations){
   const count=basicCushionProfile.length,vertices=[],indices=[];
   const welded=[],unique=new Map();
@@ -416,9 +415,9 @@ function addPocketCasting(p){
     // A thin, flat graphite plate at the rail TOP, not a tall metallic wall.
     // The dark structural backing below it merges into the black cup liner.
     // The existing cloth shoulders require no additional raised triangles.
-    const insert=cornerPocketInsertOutline(p,CORNER_CUT);
+    const {graphite:insert,backing}=cornerPocketAssemblyReference(p,CORNER_CUT);
     const plateThickness=.0045;
-    prism(insert,CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM-plateThickness,
+    prism(backing,CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM-plateThickness,
       cornerInsertBackingMaterial);
     prism(insert,RAIL_TOP-plateThickness,plateThickness,
       cornerInsertMaterial);
@@ -467,7 +466,7 @@ function addPocketBasket(p){
 
   // A thin leather return lies just inside the circular cloth-facing edge;
   // it is recessed and does not overlay the blue playing surface.
-  prism(pocketShelfLinerOutline(p,CORNER_CUT,SIDE_CUT),-.004,.0042,leather);
+  prism(pocketShelfLinerOutline(p,CORNER_CUT,SIDE_CUT),-.004,.0038,leather);
 
   const height=top-bottom;
   const liner=new THREE.Mesh(new THREE.CylinderGeometry(
@@ -517,16 +516,16 @@ function slateCutoutShape() {
 }
 
 function sightDiamond(x,z,rotated=false,scale=1) {
-  return [[-.012,0],[0,-.0055],[.012,0],[0,.0055]]
+  return [[-.014,0],[0,-.006],[.014,0],[0,.006]]
     .map(([u,v])=>rotated?[x-v*scale,z+u*scale]:[x+u*scale,z+v*scale]);
 }
 
 function addSightInlay(x,z,rotated=false){
   // A real cut-out in the wooden cap, lined with a dark gasket and a flush
   // mother-of-pearl insert. No planes float above the rail any longer.
-  prism(sightDiamond(x,z,rotated,1.18),CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM,
-    sightInsetMaterial,0,[sightDiamond(x,z,rotated,.96)]);
-  prism(sightDiamond(x,z,rotated,.96),RAIL_TOP-.003,.003,pearlMaterial);
+  prism(sightDiamond(x,z,rotated,1.1),CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM,
+    sightInsetMaterial,0,[sightDiamond(x,z,rotated)]);
+  prism(sightDiamond(x,z,rotated),RAIL_TOP-.003,.003,pearlMaterial);
 }
 
 function addTableBrand() {
@@ -692,7 +691,7 @@ function makeTable() {
 
   // The six holes are genuinely cut out of the cloth mesh.
   const cloth=new THREE.Mesh(new THREE.ShapeGeometry(clothCutoutShape(.0012),20),feltMaterial);
-  cloth.rotation.x=-Math.PI/2;cloth.position.y=0.001;cloth.receiveShadow=true;scene.add(cloth);
+  cloth.rotation.x=-Math.PI/2;cloth.receiveShadow=true;scene.add(cloth);
 
   // Six separate rail assemblies, with mitred pocket ends, inlaid sights and
   // felt-covered rubber meeting the wood precisely at its inside shoulder.
@@ -704,13 +703,13 @@ function makeTable() {
       const [capX0,capX1]=longRailCapEnds(x0,x1);
       const capSpan=capX1-capX0,capMid=(capX0+capX1)/2;
       const xSights=longSightXs.filter(x=>x>x0+.035&&x<x1-.035);
-      const zSight=sign*(WIDTH+.091);
+      const zSight=sign*(WIDTH+SIGHT_OFFSET);
       prism([[capX0,sign*(WIDTH+RAIL_CAP_INNER_OFFSET)],
         [capX1,sign*(WIDTH+RAIL_CAP_INNER_OFFSET)],
         [capX1,sign*(WIDTH+OUTER_RAIL)],
         [capX0,sign*(WIDTH+OUTER_RAIL)]],
       CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM,railMaterial,.007,
-      xSights.map(x=>sightDiamond(x,zSight,false,1.18)),{minX:capX0,maxX:capX1});
+      xSights.map(x=>sightDiamond(x,zSight,false,1.1)),{minX:capX0,maxX:capX1});
       for(const x of xSights)addSightInlay(x,zSight);
       // A structural rail core closes the underside beneath the top cap;
       // the exposed outer plank is a true apron, not a floating strip.
@@ -733,8 +732,8 @@ function makeTable() {
       [sign*(LENGTH+OUTER_RAIL),capZ1],
       [sign*(LENGTH+OUTER_RAIL),capZ0]],
     CAP_BOTTOM,RAIL_TOP-CAP_BOTTOM,railMaterial,.007,
-    shortSightZs.map(z=>sightDiamond(sign*(LENGTH+.092),z,true,1.18)),{minZ:capZ0,maxZ:capZ1});
-    for(const z of shortSightZs)addSightInlay(sign*(LENGTH+.092),z,true);
+    shortSightZs.map(z=>sightDiamond(sign*(LENGTH+SIGHT_OFFSET),z,true,1.1)),{minZ:capZ0,maxZ:capZ1});
+    for(const z of shortSightZs)addSightInlay(sign*(LENGTH+SIGHT_OFFSET),z,true);
     box(.120,.125,capWidth,sign*(LENGTH+.112),-.0385,
       0,woodMaterial);
     box(.038,.171,capWidth,sign*(LENGTH+OUTER_RAIL-.019),
@@ -2693,12 +2692,13 @@ function drawFallback() {
   // Inlaid mother-of-pearl diamond sights: six on each long rail, three on each end.
   ctx.fillStyle='#d8e3e6';
   const sight=(x,z,turn=false)=>{
-    ctx.save();ctx.translate(x,z);if(turn)ctx.rotate(Math.PI/2);
-    ctx.beginPath();ctx.moveTo(-.014,0);ctx.lineTo(0,-.0055);ctx.lineTo(.014,0);ctx.lineTo(0,.0055);ctx.closePath();ctx.fill();ctx.restore();
+    ctx.beginPath();
+    sightDiamond(x,z,turn).forEach(([u,v],i)=>i?ctx.lineTo(u,v):ctx.moveTo(u,v));
+    ctx.closePath();ctx.fill();
   };
   for(const side of [-1,1]) {
-    for(const x of [-.9525,-.635,-.3175,.3175,.635,.9525])sight(x,side*(WIDTH+.092));
-    for(const z of [-.3175,0,.3175])sight(side*(LENGTH+.092),z,true);
+    for(const x of [-.9525,-.635,-.3175,.3175,.635,.9525])sight(x,side*(WIDTH+SIGHT_OFFSET));
+    for(const z of [-.3175,0,.3175])sight(side*(LENGTH+SIGHT_OFFSET),z,true);
   }
   // Simple flush nameplate on the spectator side.
   ctx.fillStyle='#c7d2d3';ctx.textAlign='center';ctx.textBaseline='middle';

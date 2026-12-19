@@ -1,7 +1,7 @@
-import {imperfectRack} from './rack.js?v=0.99';
-import {RADIUS} from './physics.js?v=0.99';
-import {canPlaceSupportedBall} from './placement.js?v=0.99';
-import {nineBallRack} from './nine-ball-rules.js?v=0.99';
+import {imperfectRack} from './rack.js?v=1.00';
+import {RADIUS} from './physics.js?v=1.00';
+import {canPlaceSupportedBall} from './placement.js?v=1.00';
+import {nineBallRack} from './nine-ball-rules.js?v=1.00';
 const HISTORY_LIMIT=100;
 
 export function trainingLayout(kind='clear',random=Math.random) {

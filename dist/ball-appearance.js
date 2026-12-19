@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three.module.js';
-import {RADIUS,LENGTH,WIDTH} from './physics.js?v=0.99';
+import {RADIUS,LENGTH,WIDTH} from './physics.js?v=1.00';
 
 const ivory='#f5f2e6';
 const pigments=['#ffba08','#1242a7','#cf1d19','#60218f','#f35c09','#087145','#80122b'];
@@ -70,7 +70,7 @@ export function createContactShadows(){
       if(!ball.visible||y<RADIUS-1e-6||Math.abs(x)>LENGTH||Math.abs(z)>WIDTH)continue;
       const scale=1-Math.max(0,y-RADIUS)/(1.5*RADIUS);
       if(scale<=0)continue;
-      matrix.makeScale(scale,1,scale).setPosition(x,.00115,z);
+      matrix.makeScale(scale,1,scale).setPosition(x,.00015,z);
       mesh.setMatrixAt(count++,matrix);
     }
     mesh.count=count;

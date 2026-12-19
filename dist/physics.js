@@ -11,7 +11,7 @@ import {COUPLED_POOL_RAIL,COUPLED_POOL_RAIL_V021,
   resolveCoupledRailImpact} from './coupled-cushion.js';
 import {pocketReferenceGeometry,pocketApertureClearance,
   CORNER_FACING_RUN,CORNER_FACING_ANGLE,
-  SIDE_FACING_RUN,SIDE_FACING_ANGLE} from './table-pocket-geometry.js';
+  SIDE_FACING_RUN,SIDE_FACING_ANGLE} from './table-pocket-geometry.js?v=1.00';
 export const CUSHION_MODELS=Object.freeze([
   'empirical','compliant','compliant-tuned','coupled-3d','coupled-v021','coupled-v068','reference-v069']);
 export const LENGTH = 1.27;
@@ -22,6 +22,8 @@ export const RADIUS = 0.028575;
 export const CORNER_CUT = 0.1174 / Math.SQRT2;
 export const SIDE_CUT = 0.130 / 2;
 export const NOSE_HEIGHT = 2 * RADIUS * 0.635; // WPA: 63.5% of ball diameter
+// Height of the cap above the cloth. Shared by the rendered rail and jump clearance.
+export const RAIL_TOP = 0.045;
 const NOSE_VERTICAL_OFFSET = NOSE_HEIGHT - RADIUS;
 const NOSE_REACH = Math.sqrt(RADIUS ** 2 - NOSE_VERTICAL_OFFSET ** 2);
 export const CORNER_POCKET_SHELF = 0.035; // 35 mm, within WPA 25.4–57.15 mm
@@ -978,7 +980,7 @@ function simulateFlight(balls,dt,callbacks) {
       if(!b.active)continue;
       // A raised ball clears the rubber only above its top. Lower impacts
       // retain the established horizontal rail response (no scripted landing).
-      if(b.y-RADIUS<.045)for(const rail of RAILS){
+      if(b.y-RADIUS<RAIL_TOP)for(const rail of RAILS){
         const impact=bounceCushion(b,rail,callbacks.cushionProfile,callbacks.cushionModel,callbacks.cushionParameters,
           hit=>callbacks.onBeforeRailContact?.(hit,time,rail.kind));
         if(impact>1e-7)callbacks.onRailContact?.(b,impact,time,rail.kind);

@@ -1,6 +1,6 @@
 import {LENGTH, WIDTH, RADIUS, CORNER_CUT, SIDE_CUT, NOSE_HEIGHT,
-  getPockets,getCushionSegments,pocketSupportClearance} from './physics.js?v=0.99';
-import {tableClothBoundary} from './table-pocket-geometry.js';
+  getPockets,getCushionSegments,pocketSupportClearance} from './physics.js?v=1.00';
+import {tableClothBoundary} from './table-pocket-geometry.js?v=1.00';
 
 // The cue-ball centre must remain behind the head string. Avoid the cushions,
 // corner pocket mouths and other balls when positioning the break.
