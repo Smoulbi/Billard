@@ -13,7 +13,10 @@ import {createFirstPersonView,resetFirstPersonAim,adjustFirstPersonHeight,freeze
 import * as THREE from './vendor/three.module.js';
 import {configureSceneLighting} from './scene-lighting.js?v=0.99';
 import {createCueModel} from './cue-model.js?v=0.75';
-import {createCueMaterials} from './cue-materials.js?v=0.75';
+import {createCueMaterials,applyCueStyle} from './cue-materials.js?v=1.01';
+import {readCueStyles,saveCueStyles} from './cue-style.js?v=1.01';
+import {createCueEditor} from './cue-editor.js?v=1.01';
+import {drawCue} from './cue-preview.js?v=1.01';
 import {FOOT_SPOT_X, LENGTH, WIDTH, RADIUS, NOSE_HEIGHT, RAIL_TOP, CORNER_CUT, SIDE_CUT, getPockets,
   getCushionSegments, makePhysicsBody, getCueImpact, strikeBall, stopBall,
   simulatePhysics} from './physics.js?v=1.00';
@@ -39,7 +42,7 @@ import {pocketCollectorRadii,
 const FIXED_STEP = 1 / 240;
 const MAX_DT = 0.05;
 
-const ids = ['replayViewButton','jumpHint','cameraDialog','cameraOptionsButton','closeCameraSettings','cameraViewSelect','cameraSettingsHint','pauseDialog','openOptionsButton','optionsButton','optionsDialog','closeOptions','resumeGame','mainMenuButton','restartMatchButton','homeOptionsButton','volumeSlider','volumeValue','playerOneBalls','playerTwoBalls','replayResume','labRailImpact','shotReplayButton','replayDialog','stopReplayButton','replayProgress','replayTime','controlModeTitle','controlModeHint','trainingEditor','spinSettings','trainingPanel','trainingEditButton','trainingClear','trainingEight','trainingNine','trainingBallSelect','trainingAdd','trainingRemove','trainingUndo','trainingRedo','trainingHistory','trainingAssist','trainingTraces','strokeSensitivityControls','strokeSensitivitySlider','strokeSensitivityValue','strokeSensitivityReset','powerModeButton','mouseStrokeHint','aimMouseButton','pushOutButton','nineBallPanel','nineBallTarget','firstPersonHeightSlider','firstPersonHeightValue','firstPersonPositionReset','firstPersonSettings','firstPersonFovSlider','firstPersonFovValue','firstPersonFovReset','gameCanvas','fullscreenButton','loadingOverlay','shotsCount','pottedCount','ballTotal','ballsProgress','statusTitle','statusText','statusIndicator','shotState','cameraName','sceneHint','placeCueButton','spinPad','spinDot','spinReset','spinType','spinCoords','impactReadout','squirtValue','elevationSlider','elevationValue','powerSlider','powerValue','powerMode','powerSpeed','breakPreset','shootButton','resetButton','viewButton','aimAssist','audioToggle','audioLabel','showTraces','labScenario','labLoad','labReplay','labExport','labDescription','labDistance','labAfterContact','labCushions','labTime','labState','calibrationRun','calibrationExport','calibrationRows','calibrationStats','calibrationHeading','cushionModel','matchOverlay','requireCall','breakerSelect','startMatch','matchPanel','modeChip','playerOne','playerTwo','playerOneGroup','playerTwoGroup','matchMessage','callPanel','calledBall','calledPockets','safetyButton','callHint','decisionOverlay','decisionText','decisionActions','victoryOverlay','victoryWinner','victoryOutcome','victoryReason','victoryNewMatch','victoryInspect'];
+const ids = ['cueDialog','homeCueButton','pauseCueButton','replayViewButton','jumpHint','cameraDialog','cameraOptionsButton','closeCameraSettings','cameraViewSelect','cameraSettingsHint','pauseDialog','openOptionsButton','optionsButton','optionsDialog','closeOptions','resumeGame','mainMenuButton','restartMatchButton','homeOptionsButton','volumeSlider','volumeValue','playerOneBalls','playerTwoBalls','replayResume','labRailImpact','shotReplayButton','replayDialog','stopReplayButton','replayProgress','replayTime','controlModeTitle','controlModeHint','trainingEditor','spinSettings','trainingPanel','trainingEditButton','trainingClear','trainingEight','trainingNine','trainingBallSelect','trainingAdd','trainingRemove','trainingUndo','trainingRedo','trainingHistory','trainingAssist','trainingTraces','strokeSensitivityControls','strokeSensitivitySlider','strokeSensitivityValue','strokeSensitivityReset','powerModeButton','mouseStrokeHint','aimMouseButton','pushOutButton','nineBallPanel','nineBallTarget','firstPersonHeightSlider','firstPersonHeightValue','firstPersonPositionReset','firstPersonSettings','firstPersonFovSlider','firstPersonFovValue','firstPersonFovReset','gameCanvas','fullscreenButton','loadingOverlay','shotsCount','pottedCount','ballTotal','ballsProgress','statusTitle','statusText','statusIndicator','shotState','cameraName','sceneHint','placeCueButton','spinPad','spinDot','spinReset','spinType','spinCoords','impactReadout','squirtValue','elevationSlider','elevationValue','powerSlider','powerValue','powerMode','powerSpeed','breakPreset','shootButton','resetButton','viewButton','aimAssist','audioToggle','audioLabel','showTraces','labScenario','labLoad','labReplay','labExport','labDescription','labDistance','labAfterContact','labCushions','labTime','labState','calibrationRun','calibrationExport','calibrationRows','calibrationStats','calibrationHeading','cushionModel','matchOverlay','requireCall','breakerSelect','startMatch','matchPanel','modeChip','playerOne','playerTwo','playerOneGroup','playerTwoGroup','matchMessage','callPanel','calledBall','calledPockets','safetyButton','callHint','decisionOverlay','decisionText','decisionActions','victoryOverlay','victoryWinner','victoryOutcome','victoryReason','victoryNewMatch','victoryInspect'];
 const el = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
 
 let gamePaused=false;
@@ -64,6 +67,7 @@ let cueTrailLine, objectTrailLine, placementZone, headStringLine;
 let raycaster = new THREE.Raycaster();
 let pointer = new THREE.Vector2();
 let fallbackCtx = null;
+let cueStyles=readCueStyles(),cueMaterials,activeCueStyle,cueSprite;
 let balls = [];
 let fallingBalls = [];
 let aim = { x: 1, z: 0 };
@@ -836,6 +840,7 @@ function refreshPlayerBalls() {
 }
 
 function refreshMatchUI() {
+  syncCueStyle();
   refreshControlMode();
   el.gameCanvas.closest('.scene-frame').dataset.gameMode=training?'training':match?.mode||'preparation';
   refreshPlayerBalls();
@@ -1449,8 +1454,21 @@ function setStatus(title,description,rolling=false) {
   el.statusIndicator.classList.toggle('rolling',rolling);
 }
 
+function syncCueStyle(){
+  const style=cueStyles[match?.current??0];
+  if(style===activeCueStyle)return;
+  applyCueStyle(cueMaterials,style);
+  if(fallbackCtx)drawCue(cueSprite,style);
+  activeCueStyle=style;
+  if(gamePaused)pausedViewDirty=true;
+}
+
 function makeCueAndGuides() {
-  cueGroup=createCueModel(createCueMaterials());scene.add(cueGroup);
+  cueMaterials=createCueMaterials();
+  cueGroup=createCueModel(cueMaterials);scene.add(cueGroup);
+  if(fallbackCtx)cueSprite=document.createElement('canvas');
+  activeCueStyle=null;
+  syncCueStyle();
   spinImpactMarker=new THREE.Mesh(new THREE.SphereGeometry(.0025,20,16),
     new THREE.MeshBasicMaterial({color:0xff2538,depthTest:false,depthWrite:false,toneMapped:false}));
   spinImpactMarker.renderOrder=20;spinImpactMarker.visible=false;scene.add(spinImpactMarker);
@@ -2118,7 +2136,7 @@ function closeCameraSettings(escape=false) {
 
 function backFromMenuOptions() {
   if(menu.dialog===el.cameraDialog){closeCameraSettings(true);return;}
-  if(menu.dialog===el.optionsDialog&&menuOrigin==='game')menu.show(el.pauseDialog);
+  if((menu.dialog===el.optionsDialog||menu.dialog===el.cueDialog)&&menuOrigin==='game')menu.show(el.pauseDialog);
   else menu.close();
 }
 
@@ -2167,6 +2185,23 @@ function bindGameMenu() {
   el.cameraOptionsButton.addEventListener('click',openCameraSettings);
   el.closeCameraSettings.addEventListener('click',()=>closeCameraSettings());
   el.cameraViewSelect.addEventListener('change',()=>{setCameraView(el.cameraViewSelect.value);refreshCameraSettings();});
+  const editCue=createCueEditor(el.cueDialog,{
+    cancel:backFromMenuOptions,
+    save:styles=>{
+      cueStyles=styles;
+      syncCueStyle();
+      const saved=saveCueStyles(styles);
+      backFromMenuOptions();
+      if(!saved)window.alert('Stockage indisponible. Tes choix resteront actifs jusqu’au rechargement du jeu.');
+    }
+  });
+  const openCue=()=>{
+    if(!menu.show(el.cueDialog))return;
+    const firstPlayer=el.breakerSelect.disabled?0:Number(el.breakerSelect.value);
+    editCue(cueStyles,menuOrigin==='home'?firstPlayer:(match?.current??0));
+  };
+  el.homeCueButton.addEventListener('click',openCue);
+  el.pauseCueButton.addEventListener('click',openCue);
   el.homeOptionsButton.addEventListener('click',()=>menu.open(el.optionsDialog));
   el.openOptionsButton.addEventListener('click',()=>menu.show(el.optionsDialog));
   el.closeOptions.addEventListener('click',backFromMenuOptions);
@@ -2528,11 +2563,12 @@ function bindControls() {
     if(e.key==='Escape'){
       if(e.repeat)return;
       e.preventDefault();
-      if(replayPlayback)stopShotReplay();
+      if(replayPlayback&&!menu.isOpen)stopShotReplay();
       if(menu.isOpen)backFromMenuOptions();
       else if(el.matchOverlay.hidden&&el.decisionOverlay.hidden&&el.victoryOverlay.hidden)menu.open();
       return;
     }
+    if(menu.dialog===el.cueDialog)return;
     const typingText=e.target instanceof HTMLTextAreaElement||
       (e.target instanceof HTMLInputElement&&!['range','checkbox','radio','button'].includes(e.target.type))||e.target?.isContentEditable;
     const editingText=typingText||e.target instanceof HTMLSelectElement;
@@ -2744,11 +2780,9 @@ function drawFallback() {
         }
       }
     }
-    ctx.save();ctx.translate(-aim.z*spin.x*.62*RADIUS,aim.x*spin.x*.62*RADIUS);
-    ctx.strokeStyle='#172329';ctx.lineWidth=.024;ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(cue.x-aim.x*.052,cue.z-aim.z*.052);ctx.lineTo(cue.x-aim.x*1.35,cue.z-aim.z*1.35);ctx.stroke();
-    ctx.strokeStyle='#dcc89b';ctx.lineWidth=.015;ctx.beginPath();ctx.moveTo(cue.x-aim.x*.052,cue.z-aim.z*.052);ctx.lineTo(cue.x-aim.x*.9,cue.z-aim.z*.9);ctx.stroke();
-    ctx.strokeStyle='#273638';ctx.lineWidth=.026;ctx.beginPath();ctx.moveTo(cue.x-aim.x*.91,cue.z-aim.z*.91);ctx.lineTo(cue.x-aim.x*1.31,cue.z-aim.z*1.31);ctx.stroke();
+    ctx.save();ctx.translate(cue.x-aim.z*spin.x*.62*RADIUS,cue.z+aim.x*spin.x*.62*RADIUS);
+    ctx.rotate(Math.atan2(aim.z,aim.x));
+    ctx.drawImage(cueSprite,-1.47-RADIUS,-.016,1.47,.032);
     ctx.restore();
   }
 

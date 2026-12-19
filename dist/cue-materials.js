@@ -1,3 +1,4 @@
+import {cueStyle,cueColors} from './cue-style.js?v=1.01';
 import * as THREE from './vendor/three.module.js';
 
 // Cylinder UVs: u goes around the cue, v runs along its length. All maps
@@ -8,9 +9,9 @@ function cueTexture(width,height,pixel,seed){
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
     state=(Math.imul(state,1664525)+1013904223)>>>0;
     const noise=(state>>>8)/0xffffff-.5;
-    const rgb=pixel(x/width,y/height,noise);
+    const value=Math.round(pixel(x/width,y/height,noise));
     const i=4*(y*width+x);
-    for(let c=0;c<3;c++)data[i+c]=Math.max(0,Math.min(255,Math.round(rgb[c])));
+    for(let c=0;c<3;c++)data[i+c]=Math.max(0,Math.min(255,value));
     data[i+3]=255;
   }
   const texture=new THREE.DataTexture(data,width,height,THREE.RGBAFormat);
@@ -24,29 +25,42 @@ function cueTexture(width,height,pixel,seed){
   return texture;
 }
 
-export function createCueMaterials(){
+// Keep the grain maps and mesh identities across edits and player changes.
+// A neutral sRGB texture centred on 240 can be tinted in linear space.
+const neutral=new THREE.Color(0xf0f0f0).r;
+export function applyCueStyle(materials,style){
+  const colors=cueColors(style);
+  for(const key of ['shaft','butt','wrap','tip'])
+    materials[key].color.set(colors[key]).multiplyScalar(1/neutral);
+  materials.shaft.roughness=style.shaft==='carbon'?.55:.4;
+  materials.inlay.visible=!!colors.inlay;
+  materials.inlay.color.set(colors.inlay||0xffffff);
+  materials.metal.color.set(colors.metal);
+}
+
+export function createCueMaterials(style=cueStyle()){
   const tau=2*Math.PI;
   const maple=cueTexture(128,256,(u,v,n)=>{
     const fibre=tau*16*u+.3*Math.sin(tau*v);
     const grain=2.6*Math.sin(fibre)+1.2*Math.sin(2*fibre)+n*1.8;
-    return [224+grain,202+grain*.85,158+grain*.6];
+    return 240+grain;
   },0x75a01);
   const darkWood=cueTexture(128,256,(u,v,n)=>{
     const fibre=tau*11*u+.7*Math.sin(tau*v);
     const grain=3*Math.sin(fibre)+1.1*Math.sin(3*fibre)+n*1.7;
-    return [62+grain,35+grain*.65,25+grain*.42];
+    return 240+grain*3;
   },0x75a02);
   const weave=cueTexture(128,256,(u,v,n)=>{
     const a=Math.sin(tau*(16*u+32*v)),b=Math.sin(tau*(16*u-32*v));
     const thread=1.7*a+1.7*b+1.1*a*b+n*1.2;
-    return [33+thread,38+thread,39+thread];
+    return 240+thread*3;
   },0x75a03);
   const chalk=cueTexture(64,64,(u,v,n)=>{
     const stipple=n*10+Math.sin(tau*12*u)*Math.sin(tau*12*v);
-    return [63+stipple*.7,116+stipple*.85,148+stipple];
+    return 240+stipple*2;
   },0x75a04);
 
-  return {
+  const materials={
     shaft:new THREE.MeshPhysicalMaterial({color:0xffffff,map:maple,
       roughness:.4,clearcoat:.22,clearcoatRoughness:.35}),
     butt:new THREE.MeshPhysicalMaterial({color:0xffffff,map:darkWood,
@@ -60,4 +74,6 @@ export function createCueMaterials(){
       clearcoat:.32,clearcoatRoughness:.28,
       polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
   };
+  applyCueStyle(materials,style);
+  return materials;
 }

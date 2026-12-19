@@ -1,8 +1,8 @@
-# FRAME v1.00 — projet complet
+# FRAME v1.01 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 1.00 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 1.01 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -593,3 +593,9 @@ Pour vérifier les deux côtés de chaque poche à plusieurs vitesses, exécuter
 Sur la table de 9 pieds, la surface de jeu mesure 2,54 × 1,27 m et se trouve à 76 cm du sol. Le tapis visible et le plan physique sont désormais au même niveau. Le nez des bandes reste à 36,29 mm au-dessus du tapis, soit 63,5 % du diamètre des billes, conformément aux [spécifications WPA, sections 2, 5 à 7 et 16](https://wpapool.com/wp-content/uploads/2024/01/RECOMMENDED-EQUIPMENT-SPECIFICATIONS.pdf).
 
 Le dessus du cadre, les plaques de coin et les 18 repères sont alignés à 45 mm. Cette hauteur reprend le seuil de franchissement des bandes déjà utilisé pour les sauts. La WPA fixe la hauteur du nez et laisse le choix de la hauteur du cadre. Une bille de 57,15 mm dépasse donc le cadre de 12,15 mm. Les ouvertures des poches et les coefficients de rebond de la v0.99 sont conservés.
+
+## v1.01 — Personnalisation de la queue
+
+Depuis l’accueil (« Ma queue ») ou la pause (« Personnaliser la queue »), choisir le joueur puis les finitions du fût, de la poignée, de la flèche, des incrustations et de la craie. L’aperçu peut afficher la queue entière, le fût ou la pointe.
+
+« Réinitialiser » restaure le modèle du joueur sélectionné. « Enregistrer » mémorise les deux modèles dans le navigateur. « Annuler » ou Échap abandonne les essais. La queue suit le tour de chaque joueur au 8 et au 9. L’entraînement utilise celle du joueur 1. Ces choix sont purement visuels, en 3D comme en mode 2D.
