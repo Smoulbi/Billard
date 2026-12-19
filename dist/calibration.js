@@ -1,11 +1,11 @@
 import {FOOT_SPOT_X, RADIUS, makePhysicsBody, resolveBallCollision, simulatePhysics,
-  strikeBall, isMoving} from './physics.js?v=1.00';
+  strikeBall, isMoving} from './physics.js?v=1.02';
 import {powerToCueSpeed} from './power.js';
 import {PUBLISHED_COLLISIONS, MATHAVAN_2009_PDF,
   measurePostSlipCollision, measureRailRebound, measurePostSlideRailRebound,
   measurePoolObliqueRailRebound,measureQualifiedPoolRebound,
   measureRollingDeceleration,
-  publishedCushionFit} from './experimental.js?v=1.00';
+  publishedCushionFit} from './experimental.js?v=1.02';
 import {CUSHION_PROFILES,TUM_POOL_RAIL,poolRailReference} from './cushion-profiles.js';
 
 // The original 14 cases are analytical limits or diagnostic simulations, not

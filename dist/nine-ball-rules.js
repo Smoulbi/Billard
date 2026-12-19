@@ -1,4 +1,4 @@
-import {imperfectRack} from './rack.js?v=1.00';
+import {imperfectRack} from './rack.js?v=1.02';
 // Nine-ball rotation: lowest ball first, any legal pot continues, legal nine wins.
 export function newNineBallMatch({breaker=0}={}) {
   return {mode:'nine',callPocket:false,current:breaker,breaker,groups:[null,null],

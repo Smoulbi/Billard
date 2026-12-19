@@ -1,8 +1,8 @@
-# FRAME v1.01 — projet complet
+# FRAME v1.02 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 1.01 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 1.02 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -599,3 +599,9 @@ Le dessus du cadre, les plaques de coin et les 18 repères sont alignés à 45 m
 Depuis l’accueil (« Ma queue ») ou la pause (« Personnaliser la queue »), choisir le joueur puis les finitions du fût, de la poignée, de la flèche, des incrustations et de la craie. L’aperçu peut afficher la queue entière, le fût ou la pointe.
 
 « Réinitialiser » restaure le modèle du joueur sélectionné. « Enregistrer » mémorise les deux modèles dans le navigateur. « Annuler » ou Échap abandonne les essais. La queue suit le tour de chaque joueur au 8 et au 9. L’entraînement utilise celle du joueur 1. Ces choix sont purement visuels, en 3D comme en mode 2D.
+
+## v1.02 — Chute des billes dans les poches
+
+La bille conserve sa vitesse, sa rotation et, après un saut, sa vitesse verticale au franchissement de la lèvre. Les entrées lentes basculent sur le bord. Les entrées rapides peuvent heurter le cuir arrière avant de descendre dans le panier. Le son accompagne le premier choc contre le dos ou le fond de la poche.
+
+La simulation utilise le profil du panier 3D et avance au rythme de la physique du jeu. Les coefficients du cuir et du fond sont des approximations. La bille s’assombrit en profondeur et le replay enregistre son mouvement jusqu’au fond. La blanche est replacée après la chute. Les ouvertures, les rebonds sur les mâchoires et le seuil d’empochage restent inchangés.

@@ -864,6 +864,14 @@ function inPocket(b) {
   return pocketSupportClearance(b.x,b.z)>0;
 }
 
+// Keep the public body inactive and stopped for the rules, but give the
+// basket the final velocities and the unrendered fraction of this rotation.
+function captureBall(b,callbacks,time){
+  const {num,x,y,z,vx,vy,vz,wx,wy,wz,rotX,rotY,rotZ}=b;
+  stopBall(b);b.active=false;
+  callbacks.onPocket?.(b,{num,x,y,z,vx,vy,vz,wx,wy,wz,rotX,rotY,rotZ},time);
+}
+
 export function isMoving(b) {
   return b.active && ((b.y??RADIUS)>RADIUS+1e-8||Math.abs(b.vy||0)>1e-8||Math.hypot(b.vx, b.vz) > SPEED_EPS ||
     Math.hypot(b.wx, b.wz) * RADIUS > SLIP_EPS || Math.abs(b.wy) > SPIN_EPS);
@@ -896,9 +904,7 @@ export function simulatePhysics(balls, dt, callbacks = {}) {
     for (const b of balls) {
       if (!b.active) continue;
       if (inPocket(b)) {
-        stopBall(b);
-        b.active = false;
-        callbacks.onPocket?.(b);
+        captureBall(b,callbacks,(step+1)*h);
         continue;
       }
       for (const rail of RAILS) {
@@ -918,9 +924,7 @@ export function simulatePhysics(balls, dt, callbacks = {}) {
     }
     for (const b of balls) {
       if (b.active && inPocket(b)) {
-        stopBall(b);
-        b.active = false;
-        callbacks.onPocket?.(b);
+        captureBall(b,callbacks,(step+1)*h);
       }
     }
   }
@@ -937,7 +941,7 @@ function simulateFlight(balls,dt,callbacks) {
   const wrap=(offset)=>Object.fromEntries(Object.entries(callbacks).map(([key,value])=>
     [key,typeof value!=='function'?value:(...args)=>{
       const index=['onBallContact','onCollision'].includes(key)?3:
-        ['onRailContact','onCushion','onBeforeRailContact'].includes(key)?2:-1;
+        ['onRailContact','onCushion','onBeforeRailContact','onPocket'].includes(key)?2:-1;
       // onBeforeRailContact has (ball,time,kind).
       if(key==='onBeforeRailContact')args[1]=(args[1]??0)+offset;
       else if(index>=0)args[index]=(args[index]??0)+offset;
@@ -971,7 +975,7 @@ function simulateFlight(balls,dt,callbacks) {
         b.y=RADIUS;
         // A pocket opening supplies no plane impulse or landing sound.
         if(inPocket(b)){
-          stopBall(b);b.active=false;callbacks.onPocket?.(b);break;
+          captureBall(b,callbacks,step*h+elapsed);break;
         }
         const incoming=resolveTableContact(b);
         callbacks.onLanding?.(b,incoming,step*h+elapsed);
@@ -990,7 +994,7 @@ function simulateFlight(balls,dt,callbacks) {
         b.active=false;callbacks.onOffTable?.(b,time);continue;
       }
       if(b.y<=RADIUS+1e-8&&inPocket(b)){
-        stopBall(b);b.active=false;callbacks.onPocket?.(b);
+        captureBall(b,callbacks,time);
       }
     }
     for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){

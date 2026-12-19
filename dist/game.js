@@ -1,14 +1,14 @@
-import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball-appearance.js?v=1.00';
+import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball-appearance.js?v=1.02';
 import {createGameMenu,playerBallState} from './game-menu.js?v=0.83';
 import {createImpactAudio} from './impact-audio.js?v=0.82';
-import {ShotReplay} from './shot-replay.js?v=1.00';
+import {ShotReplay} from './shot-replay.js?v=1.02';
 import {railCutawayForView} from './rail-visibility.js?v=0.88';
-import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=1.00';
+import {trainingLayout,canPlaceTrainingBall,createTrainingSession,recordTrainingChange,undoTrainingChange,redoTrainingChange} from './training.js?v=1.02';
 import {createAimSmoothing,resetAimSmoothing,queueAimMovement,stepAimSmoothing} from './aim-smoothing.js?v=0.61';
 import {spinContactPoint,moveSpinTarget} from './spin-target.js';
 import {createMouseStroke,moveMouseStroke,strokeSensitivityGain} from './mouse-stroke.js?v=0.60';
 import {shotCameraProgress,SHOT_CAMERA_DURATION,SHOT_CAMERA_DELAY} from './shot-camera-transition.js';
-import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=1.00';
+import {newNineBallMatch,nineBallRack,adjudicateNineBall,resolveNineBallDecision,nineBallVictoryPresentation} from './nine-ball-rules.js?v=1.02';
 import {createFirstPersonView,resetFirstPersonAim,adjustFirstPersonHeight,freezeFirstPersonShot,currentFirstPersonPose} from './first-person-camera.js?v=0.61';
 import * as THREE from './vendor/three.module.js';
 import {configureSceneLighting} from './scene-lighting.js?v=0.99';
@@ -19,22 +19,23 @@ import {createCueEditor} from './cue-editor.js?v=1.01';
 import {drawCue} from './cue-preview.js?v=1.01';
 import {FOOT_SPOT_X, LENGTH, WIDTH, RADIUS, NOSE_HEIGHT, RAIL_TOP, CORNER_CUT, SIDE_CUT, getPockets,
   getCushionSegments, makePhysicsBody, getCueImpact, strikeBall, stopBall,
-  simulatePhysics} from './physics.js?v=1.00';
+  simulatePhysics} from './physics.js?v=1.02';
 import {getLabScenario, ShotTelemetry} from './lab.js?v=0.97';
 import {powerToCueSpeed} from './power.js';
 import {HEAD_STRING_X, clampBreakPosition, canPlaceBreakCue,
-  clampFreePosition, canPlaceFreeCue} from './placement.js?v=1.00';
+  clampFreePosition, canPlaceFreeCue} from './placement.js?v=1.02';
 import {newEightBallMatch,adjudicateEightBall,resolveEightBallDecision,
   eightBallVictoryPresentation,groupOf} from './eight-ball-rules.js?v=0.91';
-import {predictTrajectory} from './trajectory.js?v=1.00';
-import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=1.00';
+import {predictTrajectory} from './trajectory.js?v=1.02';
+import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=1.02';
 import {panCameraTarget,zoomCamera,isCameraSettingsShortcut} from './camera-controls.js?v=0.88';
 import {isFullscreenShortcut,toggleSceneFullscreen,requestSceneFullscreen} from './fullscreen.js?v=0.88';
-import {pocketCollectorRadii,
+import {baskets,BASKET_TOP,BASKET_BOTTOM,createPocketFall,advancePocketFall,pocketLight}
+  from './pocket-fall.js?v=1.02';
+import {
   pocketMouthTrimOutline,pocketCastingOutline,
   cornerPocketInsertOutline,cornerPocketAssemblyReference,
   pocketShelfLinerOutline,tableClothBoundary,tableSlateBoundary,pocketWellOutline,
-  pocketReferenceGeometry,
   longRailCapEnds,shortRailCapEnds,RAIL_CAP_INNER_OFFSET}
   from './table-pocket-geometry.js?v=1.00';
 
@@ -428,35 +429,17 @@ function addPocketCasting(p){
   }
 }
 
-function addPocketBasket(p){
+function addPocketBasket(basket){
   // The black opening descends as a hollow bowl to the collection cylinder.
   // At the corners its entire perimeter is ONE circle, identical to the
   // physical capture boundary; the separate wood return stays behind it.
   // The older mesh lofted only the FRONT arc of the opening; behind it there
   // was no inner wall, so distant BLUE FELT showed through the corner hole.
-  const bottom=-.302;
-  const {top:topRadius,bottom:bottomRadius}=
-    pocketCollectorRadii(p,CORNER_CUT,SIDE_CUT,RADIUS);
-  const top=-.18;
-  // The collector axis comes from the SAME reference perimeter: exact circle
-  // centre at the corners, area centroid at the sides. No guessed shift.
-  // This is a visual hanging bag, not the physical capture threshold.
-  const reference=pocketReferenceGeometry(p,CORNER_CUT,SIDE_CUT,48);
-  const collector=reference.collectorCenter;
-  const vertices=[],indices=[],steps=48;
-  const rim=reference.rim;
-  const count=rim.length;
-  const throatRings=[[-.006,0],[-.035,.02],[-.078,.25],
-    [-.126,.65],[top,1]];
-  for(const [y,blend] of throatRings)
-    for(const [x,z] of rim){
-      const dx=x-collector.x,dz=z-collector.z;
-      const a=Math.atan2(dz,dx);
-      const roundX=collector.x+topRadius*Math.cos(a);
-      const roundZ=collector.z+topRadius*Math.sin(a);
-      vertices.push(x*(1-blend)+roundX*blend,y,
-        z*(1-blend)+roundZ*blend);
-    }
+  const bottom=BASKET_BOTTOM,top=BASKET_TOP;
+  const {p,top:topRadius,bottom:bottomRadius,center:collector,throat:throatRings}=basket;
+  const vertices=[],indices=[],count=throatRings[0].points.length;
+  for(const {y,points} of throatRings)
+    for(const [x,z] of points)vertices.push(x,y,z);
   for(let row=0;row<throatRings.length-1;row++)for(let i=0;i<count;i++){
     const a=row*count+i,b=row*count+(i+1)%count;
     const c=(row+1)*count+i,d=(row+1)*count+(i+1)%count;
@@ -749,7 +732,7 @@ function makeTable() {
   }
   // All twelve physical pocket facings (eight corner, four side) are now
   // integrated into the six rubber volumes above, without any detached ends.
-  for(const p of getPockets())addPocketBasket(p);
+  for(const basket of baskets)addPocketBasket(basket);
   addTableBrand();
   // Clone table materials so the cue (which shares wood/metal materials) and
   // the balls never inherit the cutaway. Keep plane counts stable to avoid
@@ -1256,6 +1239,7 @@ function animateShotReplay(now) {
     mesh.quaternion.fromArray(a.q);ballRotationQuaternion.fromArray(b.q);
     mesh.quaternion.slerp(ballRotationQuaternion,alpha);
     mesh.visible=alpha<1?a.visible:b.visible;
+    shadePocketBall(mesh,record.templates[i].material);
   }
   el.replayProgress.value=Math.min(elapsed,record.duration);
   el.replayTime.textContent=`${Math.min(elapsed,record.duration).toFixed(1)} / ${record.duration.toFixed(1)} s`;
@@ -1647,33 +1631,59 @@ function shoot(source='gauge') {
   return true;
 }
 
-function pocketBall(b) {
-  telemetry?.onPocket(b,shotSimTime+FIXED_STEP);
+function pocketBall(b,entry,time) {
+  telemetry?.onPocket(b,shotSimTime+time);
+  const fall=createPocketFall(entry);
+  fall.entryOffset=time;
   if(shotEvents){
-    const pockets=getPockets();
-    let pocket=0,best=Infinity;
-    for(let i=0;i<pockets.length;i++){
-      const d=Math.hypot(b.x-pockets[i].x,b.z-pockets[i].z);
-      if(d<best){pocket=i;best=d;}
-    }
-    shotEvents.pocketed.push({num:b.num,pocket});
+    shotEvents.pocketed.push({num:b.num,pocket:baskets.indexOf(fall.basket)});
     if(b.num===0)shotEvents.scratch=true;
   }
-  // Capture is the single irreversible transition from planar motion to a
-  // gravitational fall. Active balls never occupy a half-submerged state.
-  const entryY=RADIUS;
-  const fallingMesh=fallbackCtx?null:b.mesh.clone(true);
-  if(fallingMesh){
-    fallingMesh.position.set(b.x,entryY,b.z);
-    scene.add(fallingMesh);
+  if(!fallbackCtx){
+    fall.mesh=b.mesh.clone();
+    fall.mesh.position.set(fall.x,fall.y,fall.z);
+    fall.finish=b.mesh.material;
+    scene.add(fall.mesh);
   }
-  fallingBalls.push({mesh:fallingMesh,num:b.num,x:b.x,z:b.z,
-    startY:entryY,y:entryY,elapsed:0});
-  b.active=false;stopBall(b);b.mesh.visible=false;
-  if(b.num===0) scratchedThisShot=true;
+  fallingBalls.push(fall);
+  b.mesh.visible=false;
+  if(b.num===0)scratchedThisShot=true;
   else pocketsThisShot++;
-  impactAudio.playPocket();
   updateCounters();
+}
+
+// One shaded variant per ball. Never darken the shared finish of a
+// respotted cue ball or of an earlier replay frame when seeking backwards.
+const shadedFinishes=new WeakMap();
+function shadePocketBall(mesh,finish){
+  const light=pocketLight(mesh.position.y);
+  if(light===1){mesh.material=finish;return;}
+  if(!shadedFinishes.has(finish))shadedFinishes.set(finish,finish.clone());
+  const shaded=shadedFinishes.get(finish);
+  shaded.color.copy(finish.color).multiplyScalar(light);
+  shaded.envMapIntensity=finish.envMapIntensity*light;
+  shaded.specularIntensity=finish.specularIntensity*light;
+  shaded.clearcoat=finish.clearcoat*light;
+  mesh.material=shaded;
+}
+
+function advanceFallingBalls(dt){
+  for(let i=fallingBalls.length-1;i>=0;i--){
+    const fall=fallingBalls[i];
+    const hit=fall.hitBack||fall.landed;
+    // The table solver already consumed part of the capture step.
+    advancePocketFall(fall,dt-fall.entryOffset);
+    fall.entryOffset=0;
+    if(!hit&&(fall.hitBack||fall.landed))impactAudio.playPocket();
+    if(fall.mesh){
+      syncBallMesh(fall);
+      shadePocketBall(fall.mesh,fall.finish);
+    }
+    if(fall.done){
+      if(fall.mesh)scene.remove(fall.mesh);
+      fallingBalls.splice(i,1);
+    }
+  }
 }
 
 function settleShot() {
@@ -1760,19 +1770,26 @@ function physicsStep(dt) {
     lastMetricsAt=shotSimTime;
     updateLabMeasurements();syncTrailLines();
   }
-  for(const b of balls) {
-    if(!b.active)continue;
-    const angle=Math.hypot(b.rotX,b.rotY,b.rotZ);
-    if(angle>1e-9) {
-      ballRotationAxis.set(b.rotX/angle,b.rotY/angle,b.rotZ/angle);
-      ballRotationQuaternion.setFromAxisAngle(ballRotationAxis,angle);
-      b.mesh.quaternion.premultiply(ballRotationQuaternion);
+  for(const b of balls)if(b.active)syncBallMesh(b);
+  if(shotActive){
+    advanceFallingBalls(dt);
+    lastShotReplay?.record(shotSimTime,balls,false,fallingBalls);
+    if(!hasMotion&&!fallingBalls.length){
+      lastShotReplay?.finish(shotSimTime,balls,fallingBalls);
+      settleShot();
     }
-    b.rotX=b.rotY=b.rotZ=0;
-    b.mesh.position.set(b.x,b.y??RADIUS,b.z);
   }
-  lastShotReplay?.record(shotSimTime,balls);
-  if(shotActive&&!hasMotion){lastShotReplay?.finish(shotSimTime,balls);settleShot();}
+}
+
+function syncBallMesh(b){
+  const angle=Math.hypot(b.rotX,b.rotY,b.rotZ);
+  if(angle>1e-9) {
+    ballRotationAxis.set(b.rotX/angle,b.rotY/angle,b.rotZ/angle);
+    ballRotationQuaternion.setFromAxisAngle(ballRotationAxis,angle);
+    b.mesh.quaternion.premultiply(ballRotationQuaternion);
+  }
+  b.rotX=b.rotY=b.rotZ=0;
+  b.mesh.position.set(b.x,b.y??RADIUS,b.z);
 }
 
 function beginShotCameraTransition() {
@@ -2099,6 +2116,8 @@ function abandonCurrentShot() {
 
 function returnToMainMenu() {
   abandonCurrentShot();menu.close();
+  for(const fall of fallingBalls)if(fall.mesh)scene.remove(fall.mesh);
+  fallingBalls=[];
   sessionSettings=null;
   showMatchSetup();
 }
@@ -2627,15 +2646,11 @@ function animate(t) {
     const smoothed=stepAimSmoothing(aimSmoothing,elapsed);
     if(smoothed){aim=smoothed;updateVisuals();}
   }
-  if(shotActive){accumulator+=delta;let iterations=0;while(accumulator>=FIXED_STEP&&iterations++<20){physicsStep(FIXED_STEP);accumulator-=FIXED_STEP;}}
-  for(let i=fallingBalls.length-1;i>=0;i--){
-    const fall=fallingBalls[i];
-    fall.elapsed+=delta;
-    fall.y=fall.startY-.5*9.81*fall.elapsed*fall.elapsed;
-    if(fall.mesh)fall.mesh.position.y=fall.y;
-    if(fall.y<-.32||fall.elapsed>.5){
-      if(fall.mesh)scene.remove(fall.mesh);
-      fallingBalls.splice(i,1);
+  if(shotActive){
+    accumulator+=delta;
+    let iterations=0;
+    while(shotActive&&accumulator>=FIXED_STEP&&iterations++<20){
+      physicsStep(FIXED_STEP);accumulator-=FIXED_STEP;
     }
   }
   if(shotActive&&t-lastAimVisualTime>200){lastAimVisualTime=t;updateVisuals();}
@@ -2786,6 +2801,19 @@ function drawFallback() {
     ctx.restore();
   }
 
+  // Keep the full projected diameter. The lip occludes the ball once
+  // its centre passes below the cloth, and the basket absorbs the light.
+  for(const fall of fallingBalls){
+    ctx.save();
+    if(fall.y<=0){
+      ctx.beginPath();
+      for(const [x,z] of fall.basket.throat[0].points)ctx.lineTo(x,z);
+      ctx.closePath();ctx.clip();
+    }
+    ctx.globalAlpha=Math.sqrt(pocketLight(fall.y));
+    ctx.drawImage(ballSprite(fall.num),fall.x-RADIUS,fall.z-RADIUS,2*RADIUS,2*RADIUS);
+    ctx.restore();
+  }
   for(const b of balls) {
     if(!b.active)continue;
     const r=RADIUS;
@@ -2798,14 +2826,6 @@ function drawFallback() {
     if(!b.active)continue;
     const r=RADIUS*(1+Math.min(.8,Math.max(0,(b.y??RADIUS)-RADIUS)*2));
     ctx.drawImage(ballSprite(b.num),b.x-r,b.z-r,2*r,2*r);
-  }
-  for(const fall of fallingBalls){
-    const fraction=Math.max(0,Math.min(1,(fall.y+RADIUS)/(2*RADIUS)));
-    if(fraction<=0)continue;
-    const r=RADIUS*fraction;
-    ctx.globalAlpha=fraction;
-    ctx.drawImage(ballSprite(fall.num),fall.x-r,fall.z-r,2*r,2*r);
-    ctx.globalAlpha=1;
   }
   ctx.restore();
 }
