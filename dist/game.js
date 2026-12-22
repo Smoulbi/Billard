@@ -1,6 +1,6 @@
 import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball-appearance.js?v=1.05';
 import {createGameMenu,playerBallState} from './game-menu.js?v=0.83';
-import {createImpactAudio} from './impact-audio.js?v=1.06';
+import {createImpactAudio} from './impact-audio.js?v=1.07';
 import {ShotReplay} from './shot-replay.js?v=1.05';
 import {cushionRings} from './cushion-shape.js?v=1.05';
 import {cueElevation,contactSpin,OUTER_RAIL,CAP_BEVEL} from './cue-clearance.js?v=1.05';
@@ -1567,7 +1567,7 @@ function shoot(source='gauge') {
   el.shootButton.disabled=true;el.shotState.textContent='EN MOUVEMENT';
   if(impact.miscue)setStatus('Fausse queue','Procédé trop loin du centre : perte de force et déviation brutale.',true);
   else setStatus('Billes en mouvement','Glissement, roulement et rotations calculés en temps réel.',true);
-  updateCounters();updateVisuals();impactAudio.play('cue',Math.hypot(impact.vx,impact.vz));
+  updateCounters();updateVisuals();impactAudio.play('cue',Math.hypot(impact.vx,impact.vz),shotSpeed);
   return true;
 }
 

@@ -6,6 +6,14 @@ export function impactGain(speed) {
   return level<1 ? Math.sqrt(level) : level;
 }
 
+// Soften the tip by up to 20 dB, smoothly restoring the previous level at
+// 25% power (3 m/s). Use stroke speed so elevation and spin do not add a cut.
+export function softCueTrim(strokeSpeed) {
+  if(!Number.isFinite(strokeSpeed)||strokeSpeed<=0)return 0;
+  const t=Math.min(1,strokeSpeed/3);
+  return 10**(t*t*(3-2*t)-1);
+}
+
 // Keep the audition files intact. Match their peaks to the previous
 // headroom for simultaneous contacts, preserving the -6 dB band trim.
 const IMPACT_TRIM={cue:.82,ball:.48,cushion:10**(-6/20)};
@@ -105,8 +113,9 @@ export function createImpactAudio({
       return !!addVoice(source,amplitude,START_OFFSET[kind]);
     }catch {return false;}
   }
-  function play(kind,speed) {
-    return sample(kind,impactGain(speed)*IMPACT_TRIM[kind]);
+  function play(kind,speed,strokeSpeed=speed) {
+    const gain=impactGain(speed)*IMPACT_TRIM[kind];
+    return sample(kind,kind==='cue'?gain*softCueTrim(strokeSpeed):gain);
   }
   function playPocket() {return sample('pocket',.48);}
 

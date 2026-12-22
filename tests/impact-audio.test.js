@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {impactGain,createImpactAudio} from '../dist/impact-audio.js';
+import {impactGain,softCueTrim,createImpactAudio} from '../dist/impact-audio.js';
 
 function rig(options={}) {
   const sources=[],gains=[],requests=[],decoded=[],compressors=[];
@@ -38,6 +38,26 @@ test('quiet impacts are lifted smoothly while strong impacts retain their gain a
   assert.equal(impactGain(12),1);assert.equal(impactGain(24),2);assert.equal(impactGain(100),2);
 });
 
+test('soft strokes lower F02 progressively without attenuating full or elevated strokes',async()=>{
+  const r=rig();await r.audio.unlock();
+  for(const [power,db] of [[1,-19.90656],[5,-17.92],[10,-12.96],[15,-7.04],[20,-2.08],[25,0],[50,0],[100,0]]){
+    const speed=power*.12;
+    assert.ok(r.audio.play('cue',speed));
+    const previous=impactGain(speed)*.82;
+    const change=20*Math.log10(r.gains.at(-1).gain.value/previous);
+    assert.ok(Math.abs(change-db)<1e-6);
+  }
+  for(let i=1;i<=300;i++)assert.ok(softCueTrim(i/100)>softCueTrim((i-1)/100));
+  assert.equal(softCueTrim(3),1);
+  // A steep stroke can give the ball a small horizontal speed even at full power.
+  r.audio.play('cue',.6,12);
+  assert.equal(r.gains.at(-1).gain.value,impactGain(.6)*.82);
+  for(const kind of ['ball','cushion']){
+    r.audio.play(kind,.6,.6);
+    assert.equal(r.gains.at(-1).gain.value,impactGain(.6)*(kind==='ball'?.48:10**(-6/20)));
+  }
+});
+
 test('preparation is context-free and shares the five selected downloads and decodes',async()=>{
   const r=rig();await Promise.all([r.audio.prepare(),r.audio.prepare()]);
   assert.equal(r.factories,0);assert.equal(r.requests.length,5);assert.equal(r.decoded.length,0);
@@ -50,7 +70,8 @@ test('preparation is context-free and shares the five selected downloads and dec
     assert.equal(r.audio.play(kind,0.12),true);
     assert.equal(r.sources[index].buffer.data,r.decoded[index]);
     assert.equal(r.sources[index].playbackRate.value,1);
-    assert.equal(r.gains[index+1].gain.value,0.1*({ball:.48,cue:.82,cushion:10**(-6/20)})[kind]);
+    const trim=kind==='cue'?softCueTrim(.12):1;
+    assert.equal(r.gains[index+1].gain.value,0.1*({ball:.48,cue:.82,cushion:10**(-6/20)})[kind]*trim);
   }
   assert.equal(r.gains[0].gain.value,0.24);
   assert.equal(r.compressors[0].threshold.value,-12);
@@ -151,7 +172,8 @@ test('impact trims keep headroom and the original six-decibel cushion cut at all
     for(const kind of ['cue','ball','cushion']){
       r.audio.play(kind,speed);
       const applied=r.gains.at(-1).gain.value;
-      assert.equal(applied,impactGain(speed)*({ball:.48,cue:.82,cushion:10**(-6/20)})[kind]);
+      const trim=kind==='cue'?softCueTrim(speed):1;
+      assert.equal(applied,impactGain(speed)*({ball:.48,cue:.82,cushion:10**(-6/20)})[kind]*trim);
     }
   }
   r.audio.playPocket();assert.equal(r.gains.at(-1).gain.value,.48);
