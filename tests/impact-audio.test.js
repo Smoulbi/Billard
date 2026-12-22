@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {impactGain,softCueTrim,createImpactAudio} from '../dist/impact-audio.js';
+import {impactGain,pocketGain,softCueTrim,createImpactAudio} from '../dist/impact-audio.js';
 
 function rig(options={}) {
   const sources=[],gains=[],requests=[],decoded=[],compressors=[];
@@ -63,7 +63,8 @@ test('preparation is context-free and shares the five selected downloads and dec
   assert.equal(r.factories,0);assert.equal(r.requests.length,5);assert.equal(r.decoded.length,0);
   await Promise.all([r.audio.unlock(),r.audio.unlock(),r.audio.prepare()]);
   assert.equal(r.factories,1);assert.equal(r.requests.length,5);assert.equal(r.decoded.length,5);
-  for(const kind of ['cue','ball','pocket','roll'])
+  assert.ok(r.requests.some(url=>url.endsWith('/audio/pocket.wav?v=1.08')));
+  for(const kind of ['cue','ball','roll'])
     assert.ok(r.requests.some(url=>url.endsWith('/audio/'+kind+'.wav?v=1.06')));
   assert.ok(r.requests.some(url=>new URL(url).pathname.endsWith('/audio/cushion.wav')&&new URL(url).searchParams.get('v')==='0.78'));
   for(const [index,kind] of ['cue','ball','cushion'].entries()) {
@@ -100,10 +101,10 @@ test('voice budget never exceeds twelve and interrupts oldest voices with discon
 
 test('smaller voice budgets apply and muting immediately stops all families',async()=>{
   const r=rig({maxVoices:2});await r.audio.unlock();
-  r.audio.play('cue',12);r.audio.play('ball',12);r.audio.playPocket();
+  r.audio.play('cue',12);r.audio.play('ball',12);r.audio.playPocket(6);
   assert.ok(r.sources[0].stopped);assert.equal(r.sources.filter(s=>!s.stopped).length,2);
   r.audio.setMuted(true);assert.ok(r.sources.every(s=>s.stopped&&s.disconnected));
-  assert.equal(r.audio.play('cushion',12),false);assert.equal(r.audio.playPocket(),false);
+  assert.equal(r.audio.play('cushion',12),false);assert.equal(r.audio.playPocket(6),false);
   r.audio.setMuted(false);assert.equal(r.audio.play('cushion',12),true);
 });
 
@@ -134,13 +135,29 @@ test('dispose during pending downloads prevents decoding and playback',async()=>
   await audio.prepare();await audio.dispose();assert.equal(r.context.state,'closed');
 });
 
-test('P01 uses the recorded pocket sample once with shared voice cleanup',async()=>{
-  const r=rig();await r.audio.unlock();assert.equal(r.audio.playPocket(),true);
+test('P06 changes only gain, continuously from a quiet drop to a hard pot',async()=>{
+  const r=rig();await r.audio.unlock();
+  for(const speed of [NaN,Infinity,-1,undefined])assert.equal(r.audio.playPocket(speed),false);
+  for(const speed of [0,.15,1,3,4.5,6,12]){
+    assert.ok(r.audio.playPocket(speed));
+    const source=r.sources.at(-1);
+    assert.equal(source.buffer.data,r.decoded[3]);
+    assert.equal(source.playbackRate.value,1);
+    assert.equal(source.offset,0);
+    const expected=Math.min(1,.15+.85*speed/6);
+    assert.ok(Math.abs(r.gains.at(-1).gain.value/.36-expected)<1e-10);
+  }
+  for(let i=1;i<=600;i++)assert.ok(pocketGain(i/100)>pocketGain((i-1)/100));
+  assert.equal(r.sources.length,7);
+});
+
+test('P06 uses the recorded pocket sample once with shared voice cleanup',async()=>{
+  const r=rig();await r.audio.unlock();assert.equal(r.audio.playPocket(6),true);
   const source=r.sources[0],gain=r.gains[1];
   assert.equal(source.buffer.data,r.decoded[3]);
-  assert.equal(source.offset,.012);
+  assert.equal(source.offset,0);
   assert.equal(r.sources.length,1);
-  assert.equal(gain.gain.value,.48);
+  assert.equal(gain.gain.value,.36);
   source.onended();assert.ok(source.disconnected);assert.ok(gain.disconnected);
   await r.audio.dispose();assert.ok(r.gains[0].disconnected);assert.ok(r.compressors[0].disconnected);
 });
@@ -176,7 +193,7 @@ test('impact trims keep headroom and the original six-decibel cushion cut at all
       assert.equal(applied,impactGain(speed)*({ball:.48,cue:.82,cushion:10**(-6/20)})[kind]*trim);
     }
   }
-  r.audio.playPocket();assert.equal(r.gains.at(-1).gain.value,.48);
+  r.audio.playPocket(6);assert.equal(r.gains.at(-1).gain.value,.36);
 });
 
 
@@ -184,7 +201,7 @@ test('volume is retained before unlock without creating a context and adjusts th
   const r=rig();
   assert.equal(r.audio.setVolume(0.5),0.5);assert.equal(r.factories,0);
   await r.audio.unlock();assert.equal(r.gains[0].gain.value,0.12);
-  r.audio.play('cue',12);r.audio.play('ball',12);r.audio.play('cushion',12);r.audio.playPocket();
+  r.audio.play('cue',12);r.audio.play('ball',12);r.audio.play('cushion',12);r.audio.playPocket(6);
   assert.ok(r.gains.slice(1).every(gain=>gain.to===r.gains[0]));
   assert.equal(r.audio.setVolume(0.25),0.25);assert.equal(r.gains[0].gain.value,0.06);
   assert.ok(r.sources.every(source=>!source.stopped),'changing volume retains current voices');
@@ -202,10 +219,10 @@ test('volume clamps finite values and maps invalid values to silence',async()=>{
 });
 
 test('changing volume never unmutes audio or restarts stopped voices',async()=>{
-  const r=rig();await r.audio.unlock();r.audio.play('cue',12);r.audio.playPocket();
+  const r=rig();await r.audio.unlock();r.audio.play('cue',12);r.audio.playPocket(6);
   r.audio.setMuted(true);assert.ok(r.sources.every(source=>source.stopped&&source.disconnected));
   r.audio.setVolume(0);r.audio.setVolume(0.75);
-  assert.equal(r.audio.play('cue',12),false);assert.equal(r.audio.playPocket(),false);
+  assert.equal(r.audio.play('cue',12),false);assert.equal(r.audio.playPocket(6),false);
   assert.equal(r.sources.length,2);
   r.audio.setMuted(false);assert.equal(r.audio.play('ball',12),true);
   assert.equal(r.gains[0].gain.value,0.18);
@@ -274,7 +291,7 @@ test('the five WAV assets match the documented selections and approved band soun
   const dir=new URL('../dist/audio/',import.meta.url);
   const {files}=JSON.parse(readFileSync(new URL('provenance.json',dir)));
   assert.deepEqual(Object.fromEntries(files.map(f=>[f.kind,f.selection])),
-    {cue:'F02',ball:'C02',cushion:'B00',pocket:'P01',roll:'R01'});
+    {cue:'F02',ball:'C02',cushion:'B00',pocket:'P06',roll:'R01'});
   for(const f of files){
     const wav=readFileSync(new URL(f.output,dir));
     assert.equal(wav.toString('ascii',8,12),'WAVE');

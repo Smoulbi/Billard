@@ -10,7 +10,7 @@ const socket=new WebSocket(page.webSocketDebuggerUrl);
 await new Promise(resolve=>socket.addEventListener('open',resolve,{once:true}));
 try {
  const expression=`(${async function validate() {
-  const {createImpactAudio,softCueTrim}=await import(new URL('./impact-audio.js?v=1.07',location.href));
+  const {createImpactAudio,softCueTrim}=await import(new URL('./impact-audio.js?v=1.08',location.href));
   const rate=48000;
   async function render(kinds,speed,count,maxVoices=12,delay=0) {
    const offline=new OfflineAudioContext(2,rate,rate);
@@ -36,7 +36,7 @@ try {
    if(kinds[0]==='roll'){
     player.updateRolling(Array.from({length:count},()=>({active:true,state:'rolling',vx:speed,vz:0,vy:0})));
    }else if(kinds[0]==='pocket'){
-    if(!player.playPocket())throw new Error('Pocket sample was not scheduled');
+    if(!player.playPocket(speed))throw new Error('Pocket sample was not scheduled');
    }else{
     for(let i=0;i<count;i++)if(!player.play(kinds[i%kinds.length],speed))throw new Error('Sample was not scheduled');
    }
@@ -70,8 +70,17 @@ try {
    if(result.peak>=1||result.evicted!==Math.max(0,count-12))throw new Error('Burst clipping or voice budget exceeded '+[kinds,count,delay,result.peak,result.evicted]);
    bursts.push({kinds,count,delay,requestedMaxVoices:100,...result});
   }
-  const {peak:pocketPeak}=await render(['pocket'],1,1);
-  if(!(pocketPeak>0&&pocketPeak<1))throw new Error('Missing or clipped pocket');
+  const pocket=[];
+  const full=await render(['pocket'],6,1);
+  if(!(full.peak>0&&full.peak<1))throw new Error('Missing or clipped pocket');
+  for(const speed of [0,.15,1,3,4.5,6,12]){
+   const {peak,starts,samples}=await render(['pocket'],speed,1);
+   const ratio=Math.min(1,.15+.85*speed/6);
+   if(starts!==1||samples.some((channel,c)=>channel.some((v,i)=>Math.abs(v-full.samples[c][i]*ratio)>1e-6)))
+    throw new Error('Unexpected P06 playback at '+speed+' m/s');
+   pocket.push({speed,peak,ratio:peak/full.peak});
+  }
+  const pocketPeak=pocket.find(row=>row.speed===1).peak;
   const rolling=[];
   for(const delay of [0,.1])
   for(const speed of [.25,1,2.5,12]){
@@ -83,7 +92,7 @@ try {
    rolling.push({speed,delay,peak:single.peak,rms:single.rms,rackPeak:rack.peak,relativePeakDb});
   }
   return {measuredAt:new Date().toISOString(),browser:navigator.userAgent,sampleRate:rate,
-   method:'Production createImpactAudio with native OfflineAudioContext nodes; scheduling-only state adapter; decoded same-origin WAVs; no subjective audition.',isolated,bursts,rolling,pocketPeak};
+   method:'Production createImpactAudio with native OfflineAudioContext nodes; scheduling-only state adapter; decoded same-origin WAVs; no subjective audition.',isolated,bursts,rolling,pocketPeak,pocket};
  }.toString()})()`;
  const result=await new Promise((resolve,reject)=>{
   socket.addEventListener('message',event=>{

@@ -1,6 +1,6 @@
 import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball-appearance.js?v=1.05';
 import {createGameMenu,playerBallState} from './game-menu.js?v=0.83';
-import {createImpactAudio} from './impact-audio.js?v=1.07';
+import {createImpactAudio} from './impact-audio.js?v=1.08';
 import {ShotReplay} from './shot-replay.js?v=1.05';
 import {cushionRings} from './cushion-shape.js?v=1.05';
 import {cueElevation,contactSpin,OUTER_RAIL,CAP_BEVEL} from './cue-clearance.js?v=1.05';
@@ -1571,7 +1571,11 @@ function shoot(source='gauge') {
   return true;
 }
 
+// Measure each ball before throat damping. Only a confirmed pot plays P06.
+const pocketEntrySpeeds=new WeakMap();
 function pocketBall(b,entry,time) {
+  impactAudio.playPocket(pocketEntrySpeeds.get(b));
+  pocketEntrySpeeds.delete(b);
   telemetry?.onPocket(b,shotSimTime+time);
   const fall=createPocketFall(entry);
   fall.entryOffset=time;
@@ -1611,11 +1615,9 @@ function shadePocketBall(mesh,finish){
 function advanceFallingBalls(dt){
   for(let i=fallingBalls.length-1;i>=0;i--){
     const fall=fallingBalls[i];
-    const hit=fall.hitBack||fall.landed;
     // The table solver already consumed part of the capture step.
     advancePocketFall(fall,dt-fall.entryOffset);
     fall.entryOffset=0;
-    if(!hit&&(fall.hitBack||fall.landed))impactAudio.playPocket();
     if(fall.mesh){
       syncBallMesh(fall);
       shadePocketBall(fall.mesh,fall.finish);
@@ -1675,7 +1677,8 @@ function physicsStep(dt) {
   const hasMotion=simulatePhysics(balls,dt,{
     cushionModel:el.cushionModel.value,
     onPocket:pocketBall,
-    onPocketBack:()=>impactAudio.playPocket(),
+    onPocketEntry:b=>pocketEntrySpeeds.set(b,Math.hypot(b.vx,b.vz)),
+    onPocketReturn:b=>pocketEntrySpeeds.delete(b),
     // Landing speed is the incoming vertical speed, independent of table travel.
     onLanding:(_ball,speed)=>impactAudio.play('cushion',speed),
     onOffTable:b=>{

@@ -1,8 +1,8 @@
-# FRAME v1.07 — projet complet
+# FRAME v1.08 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 1.07 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 1.08 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -637,3 +637,7 @@ Les sources et les licences figurent dans `dist/audio/NOTICE.md` et dans les cr�
 ## v1.07 — Frappes douces
 
 Le son F02 de la queue baisse d’environ 18 dB à 5 % de puissance et de 13 dB à 10 % par rapport à la v1.06. Il retrouve progressivement son niveau précédent à 25 %. Le réglage suit la puissance du geste ou de la jauge, indépendamment de l’inclinaison de la queue. Les autres sons et la physique restent inchangés.
+
+## v1.08 — Son des poches
+
+Chaque empochage confirmé joue P06 une seule fois. Le volume passe progressivement de 15 % à 100 % du niveau maximal de P06 entre 0 et 6 m/s, puis reste au maximum. La vitesse horizontale est mesurée à l’entrée de la poche, avant l’amortissement. La hauteur du son reste fixe. Le panier ne déclenche aucun son supplémentaire.

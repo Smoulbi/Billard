@@ -1,5 +1,5 @@
 {
-  "normalization": "FRAME 1.06 uses the selected audition clips and retains the original cushion mix. Processing and archived sources are listed per file.",
+  "normalization": "FRAME 1.08 uses the selected audition clips and retains the original cushion mix. Processing and archived sources are listed per file.",
   "decoder": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
   "files": [
     {
@@ -63,7 +63,7 @@
     },
     {
       "kind": "pocket",
-      "selection": "P01",
+      "selection": "P06",
       "title": "SPRTIndor-BILLIARDS_Dropping Ball In Pocket 01_KVV AUDIO_FREE",
       "author": "KVV_Audio",
       "source_url": "https://freesound.org/people/KVV_Audio/sounds/851090/",
@@ -71,14 +71,14 @@
       "preview_sha256": "39534d09443acab1b03b877ed48f6f984bc2d81bfdd41d906ff573831aec8013",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0/",
-      "start_seconds": 0.112,
-      "processing": "Mono PCM16 with gain and short fades, identical to the approved listening clip.",
+      "start_seconds": 4.653,
+      "processing": "190 ms excerpt with fades, speed set to 89%, filtering, short resonances and gain adjustment. Identical to the P06 audition WAV.",
       "output": "pocket.wav",
-      "output_sha256": "0e9573bcd113c56896fb32a994104fe60ed4d3ca9446eb53e3980ae169c93e94",
+      "output_sha256": "fd1bd610f013b6de3085cc0ed05ff06d02b56c95088e5fbaa66bf78e76f5e209",
       "channels": 1,
       "sample_rate": 44100,
-      "frames": 35765,
-      "duration_seconds": 0.8109977324263039
+      "frames": 17199,
+      "duration_seconds": 0.39
     },
     {
       "kind": "roll",
@@ -160,6 +160,28 @@
       "output_peak": 0.5,
       "used_in_versions": [
         "0.76–1.05"
+      ]
+    },
+    {
+      "kind": "pocket",
+      "selection": "P01",
+      "title": "SPRTIndor-BILLIARDS_Dropping Ball In Pocket 01_KVV AUDIO_FREE",
+      "author": "KVV_Audio",
+      "source_url": "https://freesound.org/people/KVV_Audio/sounds/851090/",
+      "preview_url": "https://cdn.freesound.org/previews/851/851090_12846320-hq.mp3",
+      "preview_sha256": "39534d09443acab1b03b877ed48f6f984bc2d81bfdd41d906ff573831aec8013",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "start_seconds": 0.112,
+      "processing": "Mono PCM16 with gain and short fades, identical to the approved listening clip.",
+      "output": "pocket.wav",
+      "output_sha256": "0e9573bcd113c56896fb32a994104fe60ed4d3ca9446eb53e3980ae169c93e94",
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 35765,
+      "duration_seconds": 0.8109977324263039,
+      "used_in_versions": [
+        "1.06–1.07"
       ]
     }
   ]

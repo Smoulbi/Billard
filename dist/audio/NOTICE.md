@@ -1,16 +1,18 @@
-# Sons de FRAME v1.06
+# Sons de FRAME v1.08
 
 ## Enregistrements de Freesound
 
 - F02 · cue.wav · [SPRTIndor-BILLIARDS_Billiard Ball Cue Hit 01_KVV AUDIO_FREE](https://freesound.org/people/KVV_Audio/sounds/851086/) — KVV_Audio
 - C02 · ball.wav · [SPRTIndor-BILLIARDS_Billiard Ball Impact 01_KVV AUDIO_FREE](https://freesound.org/people/KVV_Audio/sounds/851087/) — KVV_Audio
-- P01 · pocket.wav · [SPRTIndor-BILLIARDS_Dropping Ball In Pocket 01_KVV AUDIO_FREE](https://freesound.org/people/KVV_Audio/sounds/851090/) — KVV_Audio
+- P06 · pocket.wav · [SPRTIndor-BILLIARDS_Dropping Ball In Pocket 01_KVV AUDIO_FREE](https://freesound.org/people/KVV_Audio/sounds/851090/) — KVV_Audio
 - R01 · roll.wav · [ae.Billiard Ball Rolling.aif](https://freesound.org/people/Bunyi/sounds/45804/) — Bunyi
 
 Ces quatre extraits sont sous [licence CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Les préécoutes MP3 haute qualité ont été découpées, converties en mono PCM 16 bits
-à 44,1 kHz et ajustées en niveau avec de courts fondus. Le jeu saute une partie
-du silence initial des impacts et met en boucle une portion du roulement R01.
+à 44,1 kHz et ajustées en niveau avec de courts fondus. P06 utilise une prise à 4,653 s, ralentie à 89 %,
+filtrée et enrichie de résonances courtes pour le banc d’écoute de FRAME.
+Le jeu lit P06 depuis le début à hauteur constante. Il saute une partie du
+silence initial de F02 et C02 et met en boucle une portion du roulement R01.
 Les positions de début dans les sources, les durées et les empreintes des fichiers
 figurent dans `provenance.json`.
 

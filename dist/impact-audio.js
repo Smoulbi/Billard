@@ -6,6 +6,13 @@ export function impactGain(speed) {
   return level<1 ? Math.sqrt(level) : level;
 }
 
+// A confirmed drop stays audible even when it barely rolls over the lip.
+// The 0.36 ceiling puts a slow pot (~1 m/s) near the P06 audition level.
+export function pocketGain(speed) {
+  if(!Number.isFinite(speed)||speed<0)return 0;
+  return .36*(.15+.85*Math.min(speed/6,1));
+}
+
 // Soften the tip by up to 20 dB, smoothly restoring the previous level at
 // 25% power (3 m/s). Use stroke speed so elevation and spin do not add a cut.
 export function softCueTrim(strokeSpeed) {
@@ -20,9 +27,9 @@ const IMPACT_TRIM={cue:.82,ball:.48,cushion:10**(-6/20)};
 
 // One R01 loop per table, at most 0.8% gain before the master.
 const ROLL_MAX_GAIN=.008;
-const START_OFFSET={cue:.014,ball:.005,pocket:.012};
+const START_OFFSET={cue:.014,ball:.005,pocket:0};
 const sampleURLs=Object.fromEntries(['cue','ball','cushion','pocket','roll'].map(kind=>
-  [kind,new URL(`./audio/${kind}.wav${kind==='cushion'?'?v=0.78':'?v=1.06'}`,import.meta.url).href]));
+  [kind,new URL(`./audio/${kind}.wav${kind==='cushion'?'?v=0.78':kind==='pocket'?'?v=1.08':'?v=1.06'}`,import.meta.url).href]));
 
 export function createImpactAudio({
   contextFactory=()=>{
@@ -117,7 +124,7 @@ export function createImpactAudio({
     const gain=impactGain(speed)*IMPACT_TRIM[kind];
     return sample(kind,kind==='cue'?gain*softCueTrim(strokeSpeed):gain);
   }
-  function playPocket() {return sample('pocket',.48);}
+  function playPocket(speed) {return sample('pocket',pocketGain(speed));}
 
   // Called once per rendered frame. Impacts have priority over rolling.
   function updateRolling(balls) {
