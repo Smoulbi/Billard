@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c1216">
   <meta name="description" content="Jeu de la 8, jeu de la 9 et entraînement au billard américain.">
-  <title>FRAME v1.09 — Billard</title>
-  <link rel="stylesheet" href="./style.css?v=1.09">
+  <title>FRAME v1.10 — Billard</title>
+  <link rel="stylesheet" href="./style.css?v=1.10">
 </head>
 <body>
  <div class="app"><div class="workspace"><main class="main-stage">
@@ -193,7 +193,7 @@
           <div class="range-labels"><span>PLUS DOUX</span><span>PLUS FORT</span></div>
           <p class="control-description">Réduit ou amplifie la force d’un même geste. Réglage conservé dans ce navigateur.</p>
           <button id="strokeSensitivityReset" class="text-button" type="button">REVENIR À 60 %</button>
-        </div></details><p class="control-description">Choisissez le geste de souris ou la jauge. En mode jauge, la puissance et l’effet restent accessibles sur le côté de la table.</p></section>
+        </div></details><p class="control-description">Maintenez Maj pour replacer la souris sans changer la visée. En mode jauge, la puissance et l’effet restent accessibles sur le côté de la table.</p></section>
   <details class="options-section"><summary>Caméra et queue</summary><div class="camera-queue-settings"><button id="cameraOptionsButton" type="button" class="secondary-button">CAMÉRA · C</button><details class="dock-section shot-control"><summary>Élévation de la queue</summary><div class="dock-section-content"><div class="panel-divider slim"></div>
         <div class="control-title"><div><span class="control-index">04</span><strong>ÉLÉVATION DE LA QUEUE</strong></div><span id="elevationValue" class="power-value">0°</span></div>
         <p class="control-description">La queue se relève automatiquement au-dessus des bandes et des billes. Ce réglage fixe l’angle minimal. Plus la queue est inclinée, plus la blanche risque de sauter sur un tir puissant. Appuyez sur S, tournez la molette, puis validez avec S.</p>
@@ -242,11 +242,11 @@
           <p class="calibration-footnote">Les 57 essais sont comparés notamment aux régressions de <a href="https://mediatum.ub.tum.de/doc/1155344/988748.pdf" target="_blank" rel="noopener noreferrer">Nierhoff, Heunisch &amp; Hirche — 1 217 impacts de pool US</a>. Pool v0.17 : référence empirique conservée. Pool v0.18–0.19 : ressort normal/tangentiel inspiré des principes de <a href="https://pooltool.readthedocs.io/en/latest/autoapi/pooltool/physics/index.html" target="_blank" rel="noopener noreferrer">Stronge</a>. Pool v0.20 : contact couplé en 3D avec cisaillement vertical. Pool v0.21 : <strong>identification sous contraintes et contrôle sur la vitesse 1,2 m/s exclue de l'ajustement</strong>. Pool v0.69 : accord à la régression US et transition glissement–roulement précise ; le score pool sépare les repères snooker et indicatifs. Pool v0.68 : correction de non-pénétration, mêmes paramètres et même écart à cette régression que v0.21. <strong>Recherche v0.22 : un contact simultané bille–bande–tapis est implémenté dans un banc séparé, mais ses écarts avec la régression américaine sont supérieurs ; il n'est pas activé en jeu.</strong> Aucun de ces modèles mécaniques n'est validé sur une table indépendante ; les coefficients K55/K66 ne sont pas mesurés. Snooker historique inchangé, géométrie toujours américaine. Les mesures personnelles restent dans ce navigateur.</p>
         </section></details>
 
-  <p class="options-note">VERSION 1.09 · BUILD 109 · <a href="./audio/NOTICE.md?v=1.09" target="_blank" rel="noopener">Crédits audio</a></p>
+  <p class="options-note">VERSION 1.10 · BUILD 110 · <a href="./audio/NOTICE.md?v=1.10" target="_blank" rel="noopener">Crédits audio</a></p>
  </div>
 </dialog>
 </section>
 </main></div></div>
- <script type="module" src="./game.js?v=1.09"></script>
+ <script type="module" src="./game.js?v=1.10"></script>
 </body>
 </html>

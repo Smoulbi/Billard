@@ -674,3 +674,9 @@ aside.shot-dock .primary-button{height:38px;font-size:10px}
  .cue-part label{height:40px}
  .cue-part label span{width:26px;height:26px}
 }
+
+/* During first-person aim the hidden cursor must not click through to the HUD. */
+.scene-frame.is-aiming > :not(#gameCanvas),
+.scene-frame.is-aiming > :not(#gameCanvas) *{pointer-events:none!important}
+.scene-frame.is-aiming #gameCanvas{cursor:none!important}
+.scene-frame.is-aiming.is-repositioning #gameCanvas{cursor:default!important}

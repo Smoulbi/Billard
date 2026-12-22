@@ -54,7 +54,7 @@ let menu=null;
 let menuOrigin='game';
 let cameraReturnDialog=null;
 let sessionSettings=null;
-let pointerWasLocked=false,programmaticPointerUnlock=false;
+let aimActive=false,skipAimDelta=false;
 let cameraMode='perspective';
 let shotCameraTransition=null;
 let powerInputMode='mouse';
@@ -694,6 +694,7 @@ function placeBall(num,x,z) {
 }
 
 function clearTable() {
+  releaseAimMouse();
   impactAudio.stop();
   stopShotReplay();lastShotReplay=null;
   for(const fall of fallingBalls)if(fall.mesh)scene.remove(fall.mesh);
@@ -1472,7 +1473,7 @@ function updateVisuals() {
   refreshPlacementUI();
   if(!cueGroup)return;
   cueGroup.visible=!!ready;
-  spinImpactMarker.visible=!!ready&&powerInputMode==='mouse'&&cameraMode==='first-person'&&strokePhase==='spin'&&document.pointerLockElement===el.gameCanvas;
+  spinImpactMarker.visible=!!ready&&powerInputMode==='mouse'&&cameraMode==='first-person'&&strokePhase==='spin'&&aimActive;
   aimLine.visible=!!ready&&el.aimAssist.checked;
   deflectionLine.visible=false;
   ghostMarker.visible=false;objectLine.visible=false;
@@ -1805,24 +1806,37 @@ function forcePlacementCamera() {
   updateCamera();
 }
 
+// Aiming is local to the canvas. No browser mouse or keyboard lock is
+// requested on entry, including when the player already chose fullscreen.
 function releaseAimMouse() {
   resetAimSmoothing(aimSmoothing,aim);
   strokePhase='aim';mouseStroke=null;
   firstPerson.locked=true;
-  if(document.pointerLockElement===el.gameCanvas){programmaticPointerUnlock=true;document.exitPointerLock();}
+  if(!aimActive)return;
+  aimActive=false;
+  el.gameCanvas.closest('.scene-frame').classList.remove('is-aiming','is-repositioning');
 }
 
 function captureAimMouse() {
-  if(gamePaused||cameraMode!=='first-person'||shotActive||shotCameraTransition||training?.editing||placementMode||needsCuePlacement||
+  if(gamePaused||replayPlayback||cameraMode!=='first-person'||shotActive||shotCameraTransition||training?.editing||placementMode||needsCuePlacement||
     !el.matchOverlay.hidden||!el.decisionOverlay.hidden||!el.victoryOverlay.hidden)return;
   resetAimSmoothing(aimSmoothing,aim);
   strokePhase='aim';mouseStroke=null;
-  if(document.pointerLockElement===el.gameCanvas){firstPerson.locked=false;updateVisuals();return;}
-  firstPerson.locked=true;
-  if(!el.gameCanvas.requestPointerLock){refreshPlacementUI();return;}
-  try{
-    Promise.resolve(el.gameCanvas.requestPointerLock()).catch(()=>{firstPerson.locked=true;refreshPlacementUI();});
-  }catch(_error){firstPerson.locked=true;refreshPlacementUI();}
+  aimActive=true;skipAimDelta=false;firstPerson.locked=false;
+  el.gameCanvas.closest('.scene-frame').classList.add('is-aiming');
+  el.gameCanvas.focus({preventScroll:true});
+  updateVisuals();
+}
+
+// Never count a trip outside the canvas or a repositioning movement as a
+// forward stroke. Keep the shot direction and spin while resetting the pull.
+function interruptAimMovement() {
+  if(!aimActive)return;
+  resetAimSmoothing(aimSmoothing,aim);
+  if(strokePhase==='stroke'){
+    mouseStroke=createMouseStroke(performance.now());
+    setPower(1);
+  }
 }
 
 function toggleSpinSelection() {
@@ -1840,9 +1854,9 @@ function toggleSpinSelection() {
 
 function beginMouseStroke() {
   if(gamePaused||powerInputMode!=='mouse'||cameraMode!=='first-person'||shotActive||
-    document.pointerLockElement!==el.gameCanvas)return;
+    !aimActive)return;
   if(match?.phase==='playing'&&match.callPocket&&!safetyCalled&&(!el.calledBall.value||chosenPocket===null)){
-    releaseAimMouse();setStatus('Annonce incomplète','Annoncez la bille et la poche avant de préparer le geste.',false);return;
+    releaseAimMouse();updateVisuals();setStatus('Annonce incomplète','Annoncez la bille et la poche avant de préparer le geste.',false);return;
   }
   resetAimSmoothing(aimSmoothing,aim);
   mouseStroke=createMouseStroke(performance.now());strokePhase='stroke';firstPerson.locked=true;
@@ -1886,7 +1900,7 @@ function toggleCamera() {
   if(training?.editing||placementMode||needsCuePlacement||placementPointer){forcePlacementCamera();return;}
   const modes=['perspective','overhead','first-person'];
   setCameraView(modes[(modes.indexOf(cameraMode)+1)%modes.length]);
-  // Changing the view alone must not trigger the browser's pointer-lock prompt.
+  // Keep view selection independent of the aim and stroke controls.
   el.gameCanvas.focus({preventScroll:true});
 }
 
@@ -1947,7 +1961,7 @@ function refreshControlMode() {
   }else if(strokePhase==='stroke'){
     phase='stroke';title=mouseStroke?.needsRetry?'RECOMMENCER LE GESTE':'GESTE DE TIR';
     hint=mouseStroke?.needsRetry?'Reculez davantage la queue, puis recommencez.':'Bas : reculer · Haut : frapper · S : effet.';
-  }else if(document.pointerLockElement===el.gameCanvas){
+  }else if(aimActive){
     phase='aim';title='VISÉE';hint=powerInputMode==='mouse'?'Clic gauche : geste · S : effet · Échap : réglages.':'Clic gauche : réglages · Espace : tirer.';
   }else if(cameraMode==='first-person'){
     title='RÉGLAGES';hint='Cliquez sur la table pour viser · S : effet.';
@@ -1978,14 +1992,14 @@ function refreshPlacementUI() {
         'GLISSEZ LA BLANCHE · MOLETTE ENFONCÉE : DÉPLACER · DÉFILER : ZOOM · F : PLEIN ÉCRAN')
     : fallbackCtx?'VISER À LA SOURIS · MODE 2D DE SECOURS':
       'VISER À LA SOURIS · CLIC DROIT : TOURNER · MOLETTE ENFONCÉE : DÉPLACER · DÉFILER : ZOOM · F : PLEIN ÉCRAN';
-  el.aimMouseButton.hidden=(powerInputMode!=='mouse'&&cameraMode!=='first-person')||document.pointerLockElement===el.gameCanvas;
+  el.aimMouseButton.hidden=(powerInputMode!=='mouse'&&cameraMode!=='first-person')||aimActive;
   el.aimMouseButton.textContent=cameraMode==='first-person'?'REPRENDRE LA VISÉE':'VISER À LA SOURIS';
   el.aimMouseButton.disabled=shotActive||needsCuePlacement||placementMode||!!training?.editing;
   if(cameraMode==='first-person') {
-    el.cameraName.textContent=`PREMIÈRE PERSONNE · ${firstPerson.fine?'FINE':'NORMALE'} · ${strokePhase==='spin'?'RÉGLAGE DE L’EFFET':strokePhase==='stroke'?'GESTE DE TIR':document.pointerLockElement===el.gameCanvas?'VISÉE ACTIVE':'SOURIS LIBRE'}`;
+    el.cameraName.textContent=`PREMIÈRE PERSONNE · ${firstPerson.fine?'FINE':'NORMALE'} · ${strokePhase==='spin'?'RÉGLAGE DE L’EFFET':strokePhase==='stroke'?'GESTE DE TIR':aimActive?'VISÉE ACTIVE':'SOURIS LIBRE'}`;
     if(!placementMode&&!needsCuePlacement)el.sceneHint.textContent=shotActive?
       'CAMÉRA FIXE AU POINT DE TIR · V : CHANGER DE VUE':
-      document.pointerLockElement===el.gameCanvas?
+      aimActive?
       (powerInputMode==='mouse'?(strokePhase==='spin'?'DÉPLACEZ LE POINT ROUGE · CLIC DROIT : PRÉCISION · S : VALIDER · ÉCHAP : OPTIONS':strokePhase==='stroke'?'BAS : RECULER · HAUT : FRAPPER · S : EFFET · ÉCHAP : RÉGLAGES · CLIC GAUCHE : REVISER':'SOURIS : VISER · CLIC GAUCHE : GESTE DE TIR · S : EFFET · ÉCHAP : RÉGLAGES'):
       'SOURIS ↔ : VISER · ↕ : HAUTEUR · CLIC DROIT : PRÉCISION · CLIC GAUCHE / S : LIBÉRER LA SOURIS · ÉCHAP : OPTIONS'):
       'VISÉE FIGÉE · RÉGLEZ LE COUP · CLIQUEZ SUR LA TABLE OU REPRENDRE LA VISÉE POUR VISER';
@@ -2122,7 +2136,8 @@ function bindGameMenu() {
       menuOpenedAt=performance.now();
       menuReplayTime=replayPlayback&&replayPlayback.pausedAt==null?
         Math.min(replayPlayback.record.duration,(performance.now()-replayPlayback.start)/1000):null;
-      gamePaused=true;pausedViewDirty=true;releaseAimMouse();impactAudio.stop();
+      gamePaused=true;pausedViewDirty=true;impactAudio.stop();
+      if(aimActive){releaseAimMouse();updateVisuals();}
       el.restartMatchButton.disabled=!sessionSettings;
     },
     onClose:()=>{
@@ -2163,6 +2178,7 @@ function bindGameMenu() {
 }
 
 function bindControls() {
+  const stage=el.gameCanvas.closest('.scene-frame');
   bindGameMenu();
   el.shotReplayButton.addEventListener('click',startShotReplay);
   el.replayViewButton.addEventListener('click',toggleReplayCamera);
@@ -2246,24 +2262,22 @@ function bindControls() {
     requestAnimationFrame(resize);
   });
   el.aimMouseButton.addEventListener('click',()=>{if(powerInputMode==='mouse')prepareMouseAim();else captureAimMouse();});
-  document.addEventListener('pointerlockchange',()=>{
-    const locked=document.pointerLockElement===el.gameCanvas;
-    const escaped=pointerWasLocked&&!locked&&!programmaticPointerUnlock;
-    pointerWasLocked=locked;programmaticPointerUnlock=false;
-    if(document.pointerLockElement===el.gameCanvas&&(cameraMode!=='first-person'||shotActive||placementMode||needsCuePlacement||
-      !el.matchOverlay.hidden||!el.decisionOverlay.hidden||!el.victoryOverlay.hidden))releaseAimMouse();
-    if(document.pointerLockElement!==el.gameCanvas){resetAimSmoothing(aimSmoothing,aim);strokePhase='aim';mouseStroke=null;}
-    firstPerson.locked=document.pointerLockElement!==el.gameCanvas||strokePhase==='stroke'||strokePhase==='spin';
-    if(document.pointerLockElement===el.gameCanvas)el.gameCanvas.focus({preventScroll:true});
-    updateVisuals();
-    if(escaped&&!replayPlayback&&el.matchOverlay.hidden&&el.decisionOverlay.hidden&&el.victoryOverlay.hidden)menu?.open();
+  function cancelAim(){
+    if(!aimActive)return;
+    releaseAimMouse();updateVisuals();
+  }
+  window.addEventListener('blur',cancelAim);
+  el.gameCanvas.addEventListener('blur',cancelAim);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAim();});
+  window.addEventListener('keyup',e=>{
+    if(e.key==='Shift'&&!e.shiftKey)stage.classList.remove('is-repositioning');
   });
-  document.addEventListener('pointerlockerror',()=>{strokePhase='aim';mouseStroke=null;firstPerson.locked=true;updateVisuals();});
-  window.addEventListener('blur',releaseAimMouse);
-  document.addEventListener('mousemove',e=>{
-    if(gamePaused)return;
-    if(document.pointerLockElement!==el.gameCanvas||cameraMode!=='first-person'||shotActive||
+  el.gameCanvas.addEventListener('mousemove',e=>{
+    if(!aimActive||gamePaused||cameraMode!=='first-person'||shotActive||
       placementMode||needsCuePlacement||!el.matchOverlay.hidden||!el.decisionOverlay.hidden||!el.victoryOverlay.hidden)return;
+    // The first event back can include movement made outside the window.
+    if(skipAimDelta){skipAimDelta=false;return;}
+    if(e.shiftKey)return;
     if(powerInputMode==='mouse'&&strokePhase==='spin'){
       const next=moveSpinTarget(spin,e.movementX,e.movementY,firstPerson.fine);
       setSpin(next.x,next.y);return;
@@ -2323,7 +2337,7 @@ function bindControls() {
     if(replayPlayback&&e.button!==1&&e.button!==2)return;
     if(!replayPlayback&&training?.editing&&e.button===0){beginTrainingPlacement(e);return;}
     if(cameraMode==='first-person') {
-      firstPerson.previousX=e.clientX;firstPerson.previousY=e.clientY;
+      if(aimActive&&e.shiftKey)return;
       if(e.button===2){
         e.preventDefault();
         if(!shotActive&&strokePhase!=='stroke'){firstPerson.fine=!firstPerson.fine;refreshPlacementUI();}
@@ -2332,7 +2346,7 @@ function bindControls() {
       if(e.button===1)return;
       if(e.button===0&&strokePhase==='spin'){e.preventDefault();return;}
       if(e.button===0&&!placementMode&&!needsCuePlacement){
-        if(document.pointerLockElement===el.gameCanvas){
+        if(aimActive){
           if(powerInputMode==='mouse'){
             if(strokePhase==='stroke'){strokePhase='aim';mouseStroke=null;firstPerson.locked=false;updateVisuals();}
             else beginMouseStroke();
@@ -2370,7 +2384,11 @@ function bindControls() {
       updateAimAt(e.clientX,e.clientY);
     }else updateAimAt(e.clientX,e.clientY);
   });
-  el.gameCanvas.addEventListener('pointerleave',()=>{firstPerson.previousX=null;firstPerson.previousY=null;});
+  el.gameCanvas.addEventListener('pointerleave',()=>{
+    if(!aimActive)return;
+    skipAimDelta=true;
+    interruptAimMovement();
+  });
   el.gameCanvas.addEventListener('pointermove',e=>{
     if(gamePaused)return;
     if(!replayPlayback&&trainingDrag?.id===e.pointerId){
@@ -2430,12 +2448,13 @@ function bindControls() {
   };
   el.gameCanvas.addEventListener('pointerup',releasePointer);
   el.gameCanvas.addEventListener('pointercancel',releasePointer);
+  el.gameCanvas.addEventListener('pointercancel',cancelAim);
   el.placeCueButton.addEventListener('click',()=>{
     if(replayPlayback||!cuePlacementAvailable()||needsCuePlacement)return;
     placementMode=!placementMode;
     refreshPlacementUI();
   });
-  el.gameCanvas.addEventListener('wheel',e=>{e.preventDefault();if(gamePaused||shotActive)return;if(replayPlayback){zoomCamera(orbit,e.deltaY,e.deltaMode);updateCamera();return;}if(powerInputMode==='mouse'&&strokePhase==='spin'){adjustElevation(e.deltaY);return;}if(cameraMode==='first-person')return;zoomCamera(orbit,e.deltaY,e.deltaMode);updateCamera();},{passive:false});
+  el.gameCanvas.addEventListener('wheel',e=>{e.preventDefault();if(gamePaused||shotActive||(e.shiftKey&&aimActive))return;if(replayPlayback){zoomCamera(orbit,e.deltaY,e.deltaMode);updateCamera();return;}if(powerInputMode==='mouse'&&strokePhase==='spin'){adjustElevation(e.deltaY);return;}if(cameraMode==='first-person')return;zoomCamera(orbit,e.deltaY,e.deltaMode);updateCamera();},{passive:false});
   let spinning=false;
   const spinFromPointer=e=>{
     const rect=el.spinPad.getBoundingClientRect();
@@ -2510,12 +2529,16 @@ function bindControls() {
     updateVisuals();
   });
   el.audioToggle.addEventListener('click',()=>{soundEnabled=!soundEnabled;impactAudio.setMuted(!soundEnabled);if(soundEnabled)void impactAudio.unlock();el.audioLabel.textContent=soundEnabled?'ON':'OFF';});
-  const stage=el.gameCanvas.closest('.scene-frame');
   document.addEventListener('fullscreenchange',()=>{
     syncSceneFullscreen(stage,document);
     requestAnimationFrame(resize);
   });
   window.addEventListener('keydown',e=>{
+    if(e.key==='Shift'&&aimActive&&!e.repeat){
+      interruptAimMovement();
+      stage.classList.add('is-repositioning');
+      return;
+    }
     if(e.key==='Escape'){
       if(e.repeat)return;
       e.preventDefault();
@@ -2578,7 +2601,7 @@ function animate(t) {
   const elapsed=Math.max(0,(t-lastFrame)/1000);
   const delta=Math.min(MAX_DT,elapsed);lastFrame=t;
   if(cameraMode==='first-person'&&strokePhase==='aim'&&!firstPerson.locked&&!shotActive&&
-    !shotCameraTransition&&document.pointerLockElement===el.gameCanvas&&
+    !shotCameraTransition&&aimActive&&
     el.matchOverlay.hidden&&el.decisionOverlay.hidden&&el.victoryOverlay.hidden){
     const smoothed=stepAimSmoothing(aimSmoothing,elapsed);
     if(smoothed){aim=smoothed;updateVisuals();}

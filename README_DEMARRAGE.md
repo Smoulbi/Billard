@@ -1,8 +1,8 @@
-# FRAME v1.09 — projet complet
+# FRAME v1.10 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 1.09 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 1.10 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -123,7 +123,7 @@ Le jeu de la 8 reste disponible. Au chargement, le modèle de bande par défaut
 est désormais Pool v0.21 et l’assistance de trajectoire est désactivée.
 Ces deux réglages restent modifiables.
 
-## Puissance linéaire et souris capturée
+## Puissance linéaire et visée à la souris
 
 La puissance indique une fraction de la vitesse maximale de la blanche sur
 une frappe centrée : 25 % = 3 m/s, 50 % = 6 m/s, 100 % = 12 m/s.
@@ -131,10 +131,10 @@ Le minimum de 1 % conserve les tirs très doux. Les pourcentages du laboratoire
 ont été recalés pour conserver leurs vitesses physiques de référence.
 
 La touche V et le bouton Changer de vue laissent la souris libre. En première
-personne, cliquez sur la table ou sur Reprendre la visée pour capturer le pointeur.
-Les mouvements relatifs pilotent la direction et la hauteur sans buter sur les
-bords de l’écran. Le clic droit conserve la précision fine. Échap libère la
-souris et ouvre la pause. La capture nécessite l’autorisation du navigateur.
+personne, cliquez sur la table ou sur Reprendre la visée. Le curseur se masque
+sur le tapis. Les mouvements pilotent la direction et la hauteur. Le clic droit
+active la précision fine. Au bord de la fenêtre, maintenez Maj pour afficher le
+curseur et le replacer, puis relâchez Maj pour continuer. Échap ouvre la pause.
 
 Après un tir joué en première personne, la caméra attend 0,45 seconde puis
 recule et pivote vers la vue de dessus en 0,5 seconde. Elle reste ensuite en
@@ -148,7 +148,7 @@ Le bouton MODE : GESTE SOURIS / MODE : JAUGE se trouve dans le bloc Puissance.
 Le geste souris est sélectionné par défaut en 3D ; le mode 2D utilise la jauge.
 Pour activer la visée, cliquez sur VISER À LA SOURIS ou, en première personne, sur la table.
 
-1. Viser avec la souris capturée, puis clic gauche pour figer la direction et
+1. Viser à la souris, puis clic gauche pour figer la direction et
    la hauteur et passer au mouvement de queue.
 2. Descendre la souris pour reculer la queue, puis la remonter pour frapper.
    Le tir part au contact avec la blanche ; la vitesse d’avancée détermine
@@ -158,7 +158,7 @@ Pour activer la visée, cliquez sur VISER À LA SOURIS ou, en première personne
    blanche ; S valide. Échap libère le pointeur pour les autres paramètres.
 
 Un second clic gauche pendant le geste revient à la visée. Échap, une perte
-de capture ou un changement de caméra annulent aussi le geste sans tirer.
+de focus ou un changement de caméra annulent aussi le geste sans tirer.
 Un recul volontaire est nécessaire pour éviter les tirs sur un tremblement
 de souris. Le dézoom automatique après le tir reste actif.
 
@@ -191,8 +191,8 @@ sont converties automatiquement pour conserver leur force, sans être doublées
 
 ## Réglage de l’effet directement sur la blanche (mode geste souris)
 
-Appuyer sur S pour entrer en sélection d’effet : le pointeur reste capturé et
-un point rouge apparaît sur la surface de la blanche. Les mouvements latéraux
+Appuyez sur S pour régler l’effet. Le curseur reste masqué et un point rouge
+apparaît sur la surface de la blanche. Les mouvements latéraux
 règlent l’effet gauche/droite ; les mouvements verticaux règlent coulé/rétro.
 La queue se décale pour aligner son extrémité sur le point choisi. La direction
 de visée et la hauteur des yeux restent fixes. Clic droit affine le réglage.
@@ -642,3 +642,7 @@ Chaque empochage confirmé joue P06 une seule fois. Le volume passe progressivem
 ## v1.09 — Caméra et plein écran
 
 La table occupe toute la fenêtre dès le lancement. F active ou quitte le plein écran natif si le navigateur le permet. Changer de vue avec V ou le bouton de caméra ne demande ni plein écran ni capture de la souris. Le bouton Viser à la souris permet toujours de passer directement en visée. Le navigateur peut afficher son propre avertissement lors de l’activation du plein écran ou de la capture.
+
+## v1.10 — Visée sans verrouillage du pointeur
+
+La visée, le réglage de l’effet et le geste de tir utilisent les déplacements de la souris sur la table. Le jeu ne demande plus au navigateur de verrouiller le pointeur. Maj permet de le replacer sans déplacer la queue. Maj ou une sortie du tapis annule le recul en cours pour éviter un tir involontaire au retour. F reste la commande du plein écran natif.
