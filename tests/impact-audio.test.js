@@ -1,18 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {impactGain,createImpactAudio} from '../dist/impact-audio.js';
 
 function rig(options={}) {
   const sources=[],gains=[],requests=[],decoded=[],compressors=[];
-  const param=()=>({value:0,setValueAtTime(value){this.value=value;},exponentialRampToValueAtTime(value){this.end=value;}});
+  const param=()=>({value:0,setValueAtTime(value){this.value=value;},setTargetAtTime(value,time,constant){this.target=value;this.constant=constant;}});
   const node=()=>({disconnected:false,connect(to){this.to=to;},disconnect(){this.disconnected=true;}});
   const context={state:'suspended',currentTime:1,destination:{},
     resume(){if(options.rejectResume)return Promise.reject(new Error('denied'));this.state='running';return Promise.resolve();},
     close(){this.state='closed';return Promise.resolve();},
     createGain(){const n={...node(),gain:param()};gains.push(n);return n;},
     createDynamicsCompressor(){const n=node();for(const key of ['threshold','knee','ratio','attack','release'])n[key]=param();compressors.push(n);return n;},
-    createBufferSource(){const n={...node(),playbackRate:{value:1},start(){this.started=true;},stop(time){if(time===undefined)this.stopped=true;else this.stopTime=time;}};sources.push(n);return n;},
-    createOscillator(){const n=this.createBufferSource();n.frequency=param();return n;},
+    createBufferSource(){const n={...node(),playbackRate:{...param(),value:1},start(when,offset){this.started=true;this.offset=offset;},stop(time){if(time===undefined)this.stopped=true;else this.stopTime=time;}};sources.push(n);return n;},
     async decodeAudioData(data){decoded.push(data);if(options.invalid&&decoded.length===1)throw new Error('invalid');return {data};}
   };
   let factories=0;
@@ -37,19 +38,19 @@ test('quiet impacts are lifted smoothly while strong impacts retain their gain a
   assert.equal(impactGain(12),1);assert.equal(impactGain(24),2);assert.equal(impactGain(100),2);
 });
 
-test('preparation is context-free and shares exactly three downloads and decodes',async()=>{
+test('preparation is context-free and shares the five selected downloads and decodes',async()=>{
   const r=rig();await Promise.all([r.audio.prepare(),r.audio.prepare()]);
-  assert.equal(r.factories,0);assert.equal(r.requests.length,3);assert.equal(r.decoded.length,0);
+  assert.equal(r.factories,0);assert.equal(r.requests.length,5);assert.equal(r.decoded.length,0);
   await Promise.all([r.audio.unlock(),r.audio.unlock(),r.audio.prepare()]);
-  assert.equal(r.factories,1);assert.equal(r.requests.length,3);assert.equal(r.decoded.length,3);
-  assert.ok(r.requests.some(url=>url.endsWith('/audio/cue.wav')));
-  assert.ok(r.requests.some(url=>url.endsWith('/audio/ball.wav')));
+  assert.equal(r.factories,1);assert.equal(r.requests.length,5);assert.equal(r.decoded.length,5);
+  for(const kind of ['cue','ball','pocket','roll'])
+    assert.ok(r.requests.some(url=>url.endsWith('/audio/'+kind+'.wav?v=1.06')));
   assert.ok(r.requests.some(url=>new URL(url).pathname.endsWith('/audio/cushion.wav')&&new URL(url).searchParams.get('v')==='0.78'));
   for(const [index,kind] of ['cue','ball','cushion'].entries()) {
     assert.equal(r.audio.play(kind,0.12),true);
     assert.equal(r.sources[index].buffer.data,r.decoded[index]);
     assert.equal(r.sources[index].playbackRate.value,1);
-    assert.equal(r.gains[index+1].gain.value,kind==='cushion'?0.1*10**(-6/20):0.1);
+    assert.equal(r.gains[index+1].gain.value,0.1*({ball:.48,cue:.82,cushion:10**(-6/20)})[kind]);
   }
   assert.equal(r.gains[0].gain.value,0.24);
   assert.equal(r.compressors[0].threshold.value,-12);
@@ -97,7 +98,7 @@ test('resume rejection is contained and a later user gesture can retry',async()=
   const options={rejectResume:true},r=rig(options);
   assert.equal(await r.audio.unlock(),false);assert.equal(r.audio.play('cue',12),false);
   options.rejectResume=false;assert.equal(await r.audio.unlock(),true);
-  assert.equal(r.audio.play('cue',12),true);assert.equal(r.decoded.length,3);
+  assert.equal(r.audio.play('cue',12),true);assert.equal(r.decoded.length,5);
 });
 
 test('dispose during pending downloads prevents decoding and playback',async()=>{
@@ -112,11 +113,13 @@ test('dispose during pending downloads prevents decoding and playback',async()=>
   await audio.prepare();await audio.dispose();assert.equal(r.context.state,'closed');
 });
 
-test('pocket retains the separate triangle envelope and uses shared voice cleanup',async()=>{
+test('P01 uses the recorded pocket sample once with shared voice cleanup',async()=>{
   const r=rig();await r.audio.unlock();assert.equal(r.audio.playPocket(),true);
   const source=r.sources[0],gain=r.gains[1];
-  assert.equal(source.type,'triangle');assert.equal(source.frequency.value,155);assert.equal(source.frequency.end,65);
-  assert.equal(gain.gain.value,0.105);assert.equal(gain.gain.end,0.0004);
+  assert.equal(source.buffer.data,r.decoded[3]);
+  assert.equal(source.offset,.012);
+  assert.equal(r.sources.length,1);
+  assert.equal(gain.gain.value,.48);
   source.onended();assert.ok(source.disconnected);assert.ok(gain.disconnected);
   await r.audio.dispose();assert.ok(r.gains[0].disconnected);assert.ok(r.compressors[0].disconnected);
 });
@@ -129,7 +132,7 @@ test('dispose during decoding discards late buffers and contains decoding failur
     const audio=createImpactAudio({contextFactory:()=>r.context,
       fetcher:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(4)})});
     const pending=audio.unlock();
-    while(decodeCalls<3)await new Promise(resolve=>setImmediate(resolve));
+    while(decodeCalls<5)await new Promise(resolve=>setImmediate(resolve));
     await audio.dispose();
     if(rejectDecode)rejectPending(new Error('decoder failed after disposal'));
     else resolveDecode({});
@@ -142,16 +145,16 @@ test('dispose during decoding discards late buffers and contains decoding failur
 });
 
 
-test('only cushion voices are reduced by six decibels at quiet and strong speeds',async()=>{
+test('impact trims keep headroom and the original six-decibel cushion cut at all speeds',async()=>{
   const r=rig();await r.audio.unlock();
   for(const speed of [0.045,0.12,6,12,24]){
     for(const kind of ['cue','ball','cushion']){
       r.audio.play(kind,speed);
       const applied=r.gains.at(-1).gain.value;
-      assert.equal(applied,impactGain(speed)*(kind==='cushion'?10**(-6/20):1));
+      assert.equal(applied,impactGain(speed)*({ball:.48,cue:.82,cushion:10**(-6/20)})[kind]);
     }
   }
-  r.audio.playPocket();assert.equal(r.gains.at(-1).gain.value,0.105);
+  r.audio.playPocket();assert.equal(r.gains.at(-1).gain.value,.48);
 });
 
 
@@ -184,4 +187,77 @@ test('changing volume never unmutes audio or restarts stopped voices',async()=>{
   assert.equal(r.sources.length,2);
   r.audio.setMuted(false);assert.equal(r.audio.play('ball',12),true);
   assert.equal(r.gains[0].gain.value,0.18);
+});
+
+const moving=(vx=1,extra={})=>({active:true,state:'rolling',vx,vz:0,vy:0,...extra});
+
+test('one quiet roll follows the fastest rolling ball without summing a rack',async()=>{
+  const r=rig();await r.audio.unlock();
+  r.audio.updateRolling([moving()]);
+  const source=r.sources[0],gain=r.gains[1].gain;
+  assert.equal(source.buffer.data,r.decoded[4]);
+  assert.ok(source.loop&&source.loopStart>0&&source.loopEnd<.376&&source.loopEnd>source.loopStart);
+  const normal=gain.target;
+  assert.ok(normal>0&&normal<.004);
+  r.audio.updateRolling(Array.from({length:16},()=>moving()));
+  assert.equal(gain.target,normal);
+  r.audio.updateRolling([moving(),moving(3)]);
+  assert.ok(gain.target>normal&&gain.target<=.008);
+  r.audio.updateRolling([moving(24)]);
+  assert.equal(gain.target,.008);
+  assert.equal(r.sources.length,1);
+  r.audio.updateRolling([]);
+  assert.equal(gain.target,0);
+  assert.ok(source.stopTime>r.context.currentTime);
+  source.onended();
+  assert.ok(source.disconnected);
+});
+
+test('R01 stays silent at rest, in flight, off the cloth and during sliding or pure spin',async()=>{
+  const r=rig();await r.audio.unlock();
+  r.audio.updateRolling([moving(0),moving(.05),moving(1,{active:false}),moving(2,{pocket:{}}),
+    moving(3,{state:'airborne'}),moving(4,{vy:.1}),moving(5,{state:'sliding'}),moving(0,{wy:45})]);
+  assert.equal(r.sources.length,0);
+  assert.equal(r.audio.play('roll',12),false);
+  r.audio.setVolume(0);r.audio.updateRolling([moving()]);
+  assert.equal(r.sources.length,0);
+  r.audio.setVolume(.5);r.audio.updateRolling([moving()]);
+  assert.equal(r.gains[1].to,r.gains[0]);
+  r.audio.setMuted(true);r.audio.updateRolling([moving()]);
+  assert.equal(r.sources.length,1);assert.ok(r.sources[0].stopped);
+  r.audio.setMuted(false);r.audio.updateRolling([moving()]);
+  r.audio.stop();
+  assert.ok(r.sources[1].stopped);
+  await r.audio.dispose();
+  r.audio.updateRolling([moving()]);
+  assert.equal(r.sources.length,2);
+});
+
+test('collision voices have priority over rolling during a break',async()=>{
+  const r=rig({maxVoices:2});await r.audio.unlock();
+  r.audio.play('cue',10);
+  r.audio.updateRolling([moving()]);
+  r.audio.play('ball',10);
+  assert.ok(!r.sources[0].stopped&&r.sources[1].stopped);
+  r.audio.updateRolling([moving()]);
+  assert.equal(r.sources.length,3);
+  r.sources[0].onended();r.audio.updateRolling([moving()]);
+  assert.ok(r.sources.at(-1).loop);
+  r.audio.updateRolling([]);r.audio.updateRolling([moving()]);
+  assert.ok(r.sources[3].disconnected);
+  assert.equal(r.sources.filter(s=>s.loop&&!s.disconnected).length,1);
+});
+
+test('the five WAV assets match the documented selections and approved band sound',()=>{
+  const dir=new URL('../dist/audio/',import.meta.url);
+  const {files}=JSON.parse(readFileSync(new URL('provenance.json',dir)));
+  assert.deepEqual(Object.fromEntries(files.map(f=>[f.kind,f.selection])),
+    {cue:'F02',ball:'C02',cushion:'B00',pocket:'P01',roll:'R01'});
+  for(const f of files){
+    const wav=readFileSync(new URL(f.output,dir));
+    assert.equal(wav.toString('ascii',8,12),'WAVE');
+    assert.equal(createHash('sha256').update(wav).digest('hex'),f.output_sha256);
+    if(f.kind==='cushion')assert.deepEqual(wav,readFileSync(new URL('source/cushion-fx.wav',dir)));
+    else assert.equal(f.license,'CC BY 4.0');
+  }
 });

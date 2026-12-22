@@ -1,4 +1,25 @@
-# Échantillons d’impact — sources et adaptations
+# Sons de FRAME v1.06
+
+## Enregistrements de Freesound
+
+- F02 · cue.wav · [SPRTIndor-BILLIARDS_Billiard Ball Cue Hit 01_KVV AUDIO_FREE](https://freesound.org/people/KVV_Audio/sounds/851086/) — KVV_Audio
+- C02 · ball.wav · [SPRTIndor-BILLIARDS_Billiard Ball Impact 01_KVV AUDIO_FREE](https://freesound.org/people/KVV_Audio/sounds/851087/) — KVV_Audio
+- P01 · pocket.wav · [SPRTIndor-BILLIARDS_Dropping Ball In Pocket 01_KVV AUDIO_FREE](https://freesound.org/people/KVV_Audio/sounds/851090/) — KVV_Audio
+- R01 · roll.wav · [ae.Billiard Ball Rolling.aif](https://freesound.org/people/Bunyi/sounds/45804/) — Bunyi
+
+Ces quatre extraits sont sous [licence CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Les préécoutes MP3 haute qualité ont été découpées, converties en mono PCM 16 bits
+à 44,1 kHz et ajustées en niveau avec de courts fondus. Le jeu saute une partie
+du silence initial des impacts et met en boucle une portion du roulement R01.
+Les positions de début dans les sources, les durées et les empreintes des fichiers
+figurent dans `provenance.json`.
+
+## Bandes B00
+
+Le jeu garde le son de tailuge retouché pour FRAME et la baisse de 6 dB à la lecture.
+La source et la licence GPLv3 sont indiquées ci-dessous.
+
+## Archives des versions 0.76 à 1.05
 
 Ces trois sons ont été choisis et approuvés par l’utilisateur. Ils sont fournis
 localement, sans chargement depuis un service tiers pendant le jeu.

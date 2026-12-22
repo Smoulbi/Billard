@@ -1,6 +1,6 @@
 import {BALL_COLORS,ballSprite,createBallMesh,createContactShadows} from './ball-appearance.js?v=1.05';
 import {createGameMenu,playerBallState} from './game-menu.js?v=0.83';
-import {createImpactAudio} from './impact-audio.js?v=0.82';
+import {createImpactAudio} from './impact-audio.js?v=1.06';
 import {ShotReplay} from './shot-replay.js?v=1.05';
 import {cushionRings} from './cushion-shape.js?v=1.05';
 import {cueElevation,contactSpin,OUTER_RAIL,CAP_BEVEL} from './cue-clearance.js?v=1.05';
@@ -84,6 +84,7 @@ let miscuedThisShot = false;
 let soundEnabled = true;
 const impactAudio = createImpactAudio();
 void impactAudio.prepare();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)impactAudio.stop();});
 window.addEventListener('pagehide',event=>{
   if(event.persisted)impactAudio.stop();
   else void impactAudio.dispose();
@@ -693,6 +694,7 @@ function placeBall(num,x,z) {
 }
 
 function clearTable() {
+  impactAudio.stop();
   stopShotReplay();lastShotReplay=null;
   for(const fall of fallingBalls)if(fall.mesh)scene.remove(fall.mesh);
   fallingBalls=[];
@@ -2581,6 +2583,7 @@ function animate(t) {
     while(shotActive&&accumulator>=FIXED_STEP&&iterations++<20){
       physicsStep(FIXED_STEP);accumulator-=FIXED_STEP;
     }
+    if(!document.hidden)impactAudio.updateRolling(shotActive?balls:[]);
   }
   if(shotActive&&t-lastAimVisualTime>200){lastAimVisualTime=t;updateVisuals();}
   animateShotCamera(t);

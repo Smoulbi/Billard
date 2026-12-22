@@ -6,11 +6,15 @@ export function impactGain(speed) {
   return level<1 ? Math.sqrt(level) : level;
 }
 
-// Cushion-only trim (-6 dB total); keep the supplied WAV untouched.
-const CUSHION_GAIN=10**(-6/20);
+// Keep the audition files intact. Match their peaks to the previous
+// headroom for simultaneous contacts, preserving the -6 dB band trim.
+const IMPACT_TRIM={cue:.82,ball:.48,cushion:10**(-6/20)};
 
-const sampleURLs=Object.fromEntries(['cue','ball','cushion'].map(kind=>
-  [kind,new URL(`./audio/${kind}.wav${kind==='cushion'?'?v=0.78':''}`,import.meta.url).href]));
+// One R01 loop per table, at most 0.8% gain before the master.
+const ROLL_MAX_GAIN=.008;
+const START_OFFSET={cue:.014,ball:.005,pocket:.012};
+const sampleURLs=Object.fromEntries(['cue','ball','cushion','pocket','roll'].map(kind=>
+  [kind,new URL(`./audio/${kind}.wav${kind==='cushion'?'?v=0.78':'?v=1.06'}`,import.meta.url).href]));
 
 export function createImpactAudio({
   contextFactory=()=>{
@@ -23,6 +27,7 @@ export function createImpactAudio({
 }={}) {
   const budget=Number.isFinite(maxVoices) ? Math.max(1,Math.min(12,Math.floor(maxVoices))) : 12;
   const downloads=new Map(),decodes=new Map(),buffers=new Map(),voices=[];
+  let rolling=null;
   let context=null,master=null,compressor=null,muted=false,disposed=false,volume=1;
 
   function download(kind) {
@@ -69,21 +74,22 @@ export function createImpactAudio({
   function release(voice,interrupt=false) {
     if(voice.released)return;
     voice.released=true;
+    if(voice===rolling)rolling=null;
     const index=voices.indexOf(voice);if(index>=0)voices.splice(index,1);
     voice.source.onended=null;
     if(interrupt)try {voice.source.stop();}catch {}
     try {voice.source.disconnect();}catch {}
     try {voice.gain.disconnect();}catch {}
   }
-  function addVoice(source,amplitude) {
-    while(voices.length>=budget)release(voices[0],true);
+  function addVoice(source,amplitude,offset=0) {
+    while(voices.length>=budget)release(rolling||voices[0],true);
     let gain,voice;
     try {
       gain=context.createGain();gain.gain.value=amplitude;
       source.connect(gain);gain.connect(master);
       voice={source,gain,released:false};voices.push(voice);
       source.onended=()=>release(voice);
-      source.start();
+      source.start(0,offset);
       return voice;
     }catch {
       if(voice)release(voice,true);
@@ -92,29 +98,50 @@ export function createImpactAudio({
     }
   }
   function available() {return !disposed&&!muted&&context?.state==='running'&&master;}
-  function play(kind,speed) {
-    const amplitude=impactGain(speed)*(kind==='cushion'?CUSHION_GAIN:1);
+  function sample(kind,amplitude) {
     if(!available()||!amplitude||!buffers.has(kind))return false;
     try {
       const source=context.createBufferSource();source.buffer=buffers.get(kind);
-      return !!addVoice(source,amplitude);
+      return !!addVoice(source,amplitude,START_OFFSET[kind]);
     }catch {return false;}
   }
-  function playPocket() {
-    if(!available())return false;
-    let voice;
-    try {
-      const source=context.createOscillator();source.type='triangle';
-      const now=context.currentTime;
-      source.frequency.setValueAtTime(155,now);
-      source.frequency.exponentialRampToValueAtTime(65,now+0.075);
-      voice=addVoice(source,0.105);
-      if(!voice)return false;
-      voice.gain.gain.setValueAtTime(0.105,now);
-      voice.gain.gain.exponentialRampToValueAtTime(0.0004,now+0.09);
-      source.stop(now+0.1);
-      return true;
-    }catch {if(voice)release(voice,true);return false;}
+  function play(kind,speed) {
+    return sample(kind,impactGain(speed)*IMPACT_TRIM[kind]);
+  }
+  function playPocket() {return sample('pocket',.48);}
+
+  // Called once per rendered frame. Impacts have priority over rolling.
+  function updateRolling(balls) {
+    if(!available()||!buffers.has('roll'))return;
+    let speed=0;
+    for(const b of balls){
+      if(!b.active||b.pocket||b.state!=='rolling'||b.vy)continue;
+      speed=Math.max(speed,Math.hypot(b.vx,b.vz));
+    }
+    const level=volume>0&&speed>.06?Math.min(1,(speed-.06)/2.44):0;
+    const now=context.currentTime;
+    if(!level){
+      if(rolling&&!rolling.fading){
+        rolling.fading=true;
+        rolling.gain.gain.setTargetAtTime(0,now,.01);
+        rolling.source.stop(now+.05);
+      }
+      return;
+    }
+    if(rolling?.fading)release(rolling,true);
+    if(!rolling){
+      if(voices.length>=budget)return;
+      const source=context.createBufferSource();
+      source.buffer=buffers.get('roll');
+      // Matched rising zero crossings inside R01, outside its end fades.
+      source.loop=true;
+      source.loopStart=1803/44100;
+      source.loopEnd=14154/44100;
+      rolling=addVoice(source,0);
+      if(!rolling)return;
+    }
+    rolling.gain.gain.setTargetAtTime(ROLL_MAX_GAIN*level,now,.025);
+    rolling.source.playbackRate.setTargetAtTime(.9+.15*level,now,.05);
   }
   function stop() {for(const voice of [...voices])release(voice,true);}
   function setMuted(value) {muted=!!value;if(muted)stop();}
@@ -129,5 +156,5 @@ export function createImpactAudio({
     try {master?.disconnect();compressor?.disconnect();}catch {}
     try {return Promise.resolve(context?.close()).catch(()=>{});}catch {return Promise.resolve();}
   }
-  return {prepare,unlock,play,playPocket,setMuted,setVolume,stop,dispose};
+  return {prepare,unlock,play,playPocket,updateRolling,setMuted,setVolume,stop,dispose};
 }

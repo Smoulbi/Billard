@@ -1,8 +1,8 @@
-# FRAME v1.05 — projet complet
+# FRAME v1.06 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 1.05 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 1.06 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -625,3 +625,11 @@ Les dimensions des ouvertures restent inchangées. Le résultat dépend de la vi
 Une bille qui frappe le cuir au fond de la gorge reste dans la poche, même à pleine puissance ou avec de l’effet. Le coefficient de restitution du cuir passe de 0,25 à 0,08. Le jeu attend toujours que le centre de la bille descende sous le tapis pour compter l’empochage.
 
 Les ouvertures et les mâchoires restent identiques. Une bille peut encore rebondir sur une mâchoire ou s’arrêter au bord avant de toucher la gorge.
+
+## v1.06 — Sons de la table
+
+La frappe F02, la collision C02 et l’empochage P01 proviennent des prises de KVV_Audio.
+Le son B00 des bandes conserve son niveau. À la casse, chaque choc audible est déclenché par la simulation.
+Le roulement R01 de Bunyi reste très discret. Son niveau suit la vitesse de la bille la plus rapide en roulement sur le tapis. Plusieurs billes n’augmentent donc pas le volume à vitesse égale.
+
+Les sources et les licences figurent dans `dist/audio/NOTICE.md` et dans les crédits audio des options.

@@ -1,41 +1,7 @@
 {
-  "normalization": "Initial v0.76 assets: float32 PCM normalized to peak 0.5 then PCM16. Current user-supplied cushion derivative: copied unchanged, constant_gain 1; see per-file processing and superseded records.",
+  "normalization": "FRAME 1.06 uses the selected audition clips and retains the original cushion mix. Processing and archived sources are listed per file.",
   "decoder": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
   "files": [
-    {
-      "kind": "cue",
-      "source": "source/Strike.wav",
-      "source_url": "https://raw.githubusercontent.com/henshmi/Classic-Pool-Game/f60e9b824648faabe1d931e9116b20333559da2a/assets/sounds/Strike.wav",
-      "source_sha256": "f91c2f86a40a36ad0ba87929e25a1454bf2ceec1f7c9b4bed0102ff8273a1483",
-      "license": "MIT",
-      "license_file": "licenses/Classic-Pool-Game-MIT.txt",
-      "output": "cue.wav",
-      "output_sha256": "7b9dbaa10f8eb8cf15c5451756aea87dc5e945c1752882b16869508b62773812",
-      "channels": 2,
-      "sample_rate": 44100,
-      "frames": 33517,
-      "duration_seconds": 0.7600226757369615,
-      "decoded_peak": 0.03497314453125,
-      "constant_gain": 14.296684118673648,
-      "output_peak": 0.5
-    },
-    {
-      "kind": "ball",
-      "source": "source/ballcollision.ogg",
-      "source_url": "https://raw.githubusercontent.com/tailuge/billiards/fc83068dd0be4ff603def94c90d3b043c8bc3143/dist/sounds/ballcollision.ogg",
-      "source_sha256": "9c25bb4e737fbfe3e84f166621e52b3f6eb0a507a5ddbe29eed5186a27660af2",
-      "license": "GPL-3.0",
-      "license_file": "licenses/tailuge-billiards-GPL-3.0.txt",
-      "output": "ball.wav",
-      "output_sha256": "d915f1f19ffbeacf6b5add1aa3c5c8cc7988d0b6ae3c8d7470ebc880a6741249",
-      "channels": 2,
-      "sample_rate": 48000,
-      "frames": 3840,
-      "duration_seconds": 0.08,
-      "decoded_peak": 0.7487313747406006,
-      "constant_gain": 0.6677962442447747,
-      "output_peak": 0.5
-    },
     {
       "kind": "cushion",
       "source": "source/cushion-fx.wav",
@@ -54,7 +20,84 @@
       "duration_seconds": 0.16517006802721088,
       "constant_gain": 1,
       "output_peak": 0.328643798828125,
-      "processing": "Copied byte-for-byte from the user upload; no normalization, filter, trim, pitch shift or resampling applied by integration."
+      "processing": "Copied byte-for-byte from the user upload; no normalization, filter, trim, pitch shift or resampling applied by integration.",
+      "selection": "B00"
+    },
+    {
+      "kind": "cue",
+      "selection": "F02",
+      "title": "SPRTIndor-BILLIARDS_Billiard Ball Cue Hit 01_KVV AUDIO_FREE",
+      "author": "KVV_Audio",
+      "source_url": "https://freesound.org/people/KVV_Audio/sounds/851086/",
+      "preview_url": "https://cdn.freesound.org/previews/851/851086_12846320-hq.mp3",
+      "preview_sha256": "76de0595dfec6fd12172fbf3297fc7681fecb3950abddaaa98ed757a053cef4b",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "start_seconds": 0.025,
+      "processing": "Mono PCM16 with gain and short fades, identical to the approved listening clip.",
+      "output": "cue.wav",
+      "output_sha256": "8941f26d2aa96d10ab89d5828c6b6e5b6cf975d1ee668e9383526585f804d3cd",
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 24917,
+      "duration_seconds": 0.5650113378684807
+    },
+    {
+      "kind": "ball",
+      "selection": "C02",
+      "title": "SPRTIndor-BILLIARDS_Billiard Ball Impact 01_KVV AUDIO_FREE",
+      "author": "KVV_Audio",
+      "source_url": "https://freesound.org/people/KVV_Audio/sounds/851087/",
+      "preview_url": "https://cdn.freesound.org/previews/851/851087_12846320-hq.mp3",
+      "preview_sha256": "6774e449dc2f05d2d6235ec97f27ce0b6a2a96bc7bb2face12eebdfa9311ec2b",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "start_seconds": 1.016,
+      "processing": "Mono PCM16 with gain and short fades, identical to the approved listening clip.",
+      "output": "ball.wav",
+      "output_sha256": "b8eb128642cf812ed9536d768557bc26b03c781334e8bd23b9aea5f5b3c8418a",
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 15170,
+      "duration_seconds": 0.34399092970521544
+    },
+    {
+      "kind": "pocket",
+      "selection": "P01",
+      "title": "SPRTIndor-BILLIARDS_Dropping Ball In Pocket 01_KVV AUDIO_FREE",
+      "author": "KVV_Audio",
+      "source_url": "https://freesound.org/people/KVV_Audio/sounds/851090/",
+      "preview_url": "https://cdn.freesound.org/previews/851/851090_12846320-hq.mp3",
+      "preview_sha256": "39534d09443acab1b03b877ed48f6f984bc2d81bfdd41d906ff573831aec8013",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "start_seconds": 0.112,
+      "processing": "Mono PCM16 with gain and short fades, identical to the approved listening clip.",
+      "output": "pocket.wav",
+      "output_sha256": "0e9573bcd113c56896fb32a994104fe60ed4d3ca9446eb53e3980ae169c93e94",
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 35765,
+      "duration_seconds": 0.8109977324263039
+    },
+    {
+      "kind": "roll",
+      "selection": "R01",
+      "title": "ae.Billiard Ball Rolling.aif",
+      "author": "Bunyi",
+      "source_url": "https://freesound.org/people/Bunyi/sounds/45804/",
+      "preview_url": "https://cdn.freesound.org/previews/45/45804_510910-hq.mp3",
+      "preview_sha256": "b1172caccf1d5fde06382ac155af1c86aad6fba9dfd8788d37495a8197d80c20",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "start_seconds": 0.255,
+      "processing": "Mono PCM16 with gain and short fades, identical to the approved listening clip.",
+      "output": "roll.wav",
+      "output_sha256": "8b35cc4481b6affa21f7c176829fe8949a103d8c2b167bafb8dfb858956c7be1",
+      "channels": 1,
+      "sample_rate": 44100,
+      "frames": 16581,
+      "duration_seconds": 0.3759863945578231
     }
   ],
   "superseded": [
@@ -77,6 +120,46 @@
       "used_in_versions": [
         "0.76",
         "0.77"
+      ]
+    },
+    {
+      "kind": "cue",
+      "source": "source/Strike.wav",
+      "source_url": "https://raw.githubusercontent.com/henshmi/Classic-Pool-Game/f60e9b824648faabe1d931e9116b20333559da2a/assets/sounds/Strike.wav",
+      "source_sha256": "f91c2f86a40a36ad0ba87929e25a1454bf2ceec1f7c9b4bed0102ff8273a1483",
+      "license": "MIT",
+      "license_file": "licenses/Classic-Pool-Game-MIT.txt",
+      "output": "cue.wav",
+      "output_sha256": "7b9dbaa10f8eb8cf15c5451756aea87dc5e945c1752882b16869508b62773812",
+      "channels": 2,
+      "sample_rate": 44100,
+      "frames": 33517,
+      "duration_seconds": 0.7600226757369615,
+      "decoded_peak": 0.03497314453125,
+      "constant_gain": 14.296684118673648,
+      "output_peak": 0.5,
+      "used_in_versions": [
+        "0.76–1.05"
+      ]
+    },
+    {
+      "kind": "ball",
+      "source": "source/ballcollision.ogg",
+      "source_url": "https://raw.githubusercontent.com/tailuge/billiards/fc83068dd0be4ff603def94c90d3b043c8bc3143/dist/sounds/ballcollision.ogg",
+      "source_sha256": "9c25bb4e737fbfe3e84f166621e52b3f6eb0a507a5ddbe29eed5186a27660af2",
+      "license": "GPL-3.0",
+      "license_file": "licenses/tailuge-billiards-GPL-3.0.txt",
+      "output": "ball.wav",
+      "output_sha256": "d915f1f19ffbeacf6b5add1aa3c5c8cc7988d0b6ae3c8d7470ebc880a6741249",
+      "channels": 2,
+      "sample_rate": 48000,
+      "frames": 3840,
+      "duration_seconds": 0.08,
+      "decoded_peak": 0.7487313747406006,
+      "constant_gain": 0.6677962442447747,
+      "output_peak": 0.5,
+      "used_in_versions": [
+        "0.76–1.05"
       ]
     }
   ]

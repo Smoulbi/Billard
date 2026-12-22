@@ -10,9 +10,9 @@ const socket=new WebSocket(page.webSocketDebuggerUrl);
 await new Promise(resolve=>socket.addEventListener('open',resolve,{once:true}));
 try {
  const expression=`(${async function validate() {
-  const {createImpactAudio}=await import(new URL('./impact-audio.js?v=0.82',location.href));
+  const {createImpactAudio}=await import(new URL('./impact-audio.js?v=1.06',location.href));
   const rate=48000;
-  async function render(kinds,speed,count,maxVoices=12) {
+  async function render(kinds,speed,count,maxVoices=12,delay=0) {
    const offline=new OfflineAudioContext(2,rate,rate);
    let starts=0,stops=0;
    // OfflineAudioContext cannot be resumed before startRendering. The adapter
@@ -24,7 +24,7 @@ try {
     if(key==='createBufferSource')return ()=>{
      const source=target.createBufferSource();
      const start=source.start.bind(source),stop=source.stop.bind(source);
-     source.start=(...args)=>{starts++;return start(...args);};
+     source.start=(when,...args)=>{starts++;return start(when+delay,...args);};
      source.stop=(...args)=>{stops++;return stop(...args);};
      return source;
     };
@@ -33,7 +33,13 @@ try {
    }});
    const player=createImpactAudio({contextFactory:()=>context,maxVoices});
    await player.prepare();await player.unlock();
-   for(let i=0;i<count;i++)if(!player.play(kinds[i%kinds.length],speed))throw new Error('Sample was not scheduled');
+   if(kinds[0]==='roll'){
+    player.updateRolling(Array.from({length:count},()=>({active:true,state:'rolling',vx:speed,vz:0,vy:0})));
+   }else if(kinds[0]==='pocket'){
+    if(!player.playPocket())throw new Error('Pocket sample was not scheduled');
+   }else{
+    for(let i=0;i<count;i++)if(!player.play(kinds[i%kinds.length],speed))throw new Error('Sample was not scheduled');
+   }
    const evicted=stops;
    const result=await offline.startRendering();
    let peak=0;let sumSquares=0;
@@ -56,13 +62,27 @@ try {
    isolated.push({kind,speeds:[low,high],peaks:[a.peak,b.peak],peakRatio:ratio,expectedRatio,maxSampleError:maxError});
   }
   const bursts=[];
+  // Also exercise a warmed-up compressor, as in a mid-shot collision.
+  for(const delay of [0,.1])
   for(const kinds of [['cue'],['ball'],['cushion'],['cue','ball','cushion']])for(const count of [12,100]){
-   const {samples,...result}=await render(kinds,24,count,100);
-   if(result.peak>=1||result.evicted!==Math.max(0,count-12))throw new Error('Burst clipping or voice budget exceeded');
-   bursts.push({kinds,count,requestedMaxVoices:100,...result});
+   const {samples,...result}=await render(kinds,24,count,100,delay);
+   if(result.peak>=1||result.evicted!==Math.max(0,count-12))throw new Error('Burst clipping or voice budget exceeded '+[kinds,count,delay,result.peak,result.evicted]);
+   bursts.push({kinds,count,delay,requestedMaxVoices:100,...result});
+  }
+  const {peak:pocketPeak}=await render(['pocket'],1,1);
+  if(!(pocketPeak>0&&pocketPeak<1))throw new Error('Missing or clipped pocket');
+  const rolling=[];
+  for(const delay of [0,.1])
+  for(const speed of [.25,1,2.5,12]){
+   const single=await render(['roll'],speed,1,12,delay),rack=await render(['roll'],speed,16,12,delay);
+   const hit=await render(['ball'],speed,1,12,delay);
+   const relativePeakDb=20*Math.log10(single.peak/hit.peak);
+   if(single.peak<=0||relativePeakDb>-30||single.peak!==rack.peak||rack.starts!==1)
+    throw new Error('Rolling sample missing, too loud or stacked: '+[speed,single.peak,rack.peak,relativePeakDb,rack.starts]);
+   rolling.push({speed,delay,peak:single.peak,rms:single.rms,rackPeak:rack.peak,relativePeakDb});
   }
   return {measuredAt:new Date().toISOString(),browser:navigator.userAgent,sampleRate:rate,
-   method:'Production createImpactAudio with native OfflineAudioContext nodes; scheduling-only state adapter; decoded same-origin WAVs; no subjective audition.',isolated,bursts};
+   method:'Production createImpactAudio with native OfflineAudioContext nodes; scheduling-only state adapter; decoded same-origin WAVs; no subjective audition.',isolated,bursts,rolling,pocketPeak};
  }.toString()})()`;
  const result=await new Promise((resolve,reject)=>{
   socket.addEventListener('message',event=>{
