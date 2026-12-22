@@ -1,8 +1,8 @@
-# FRAME v1.08 — projet complet
+# FRAME v1.09 — projet complet
 
 Code source récupéré le 2 novembre 2026.
 Commit : d49dfc952e4a396ac49b69b5bef8dc2efff443d4.
-Version courante : 1.08 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
+Version courante : 1.09 (voir `VERSION`). Le projet provient de l’archive v0.58 récupérée ci-dessus. Le compteur de versions de l’hébergement est distinct.
 
 ## Lancer localement
 
@@ -130,14 +130,11 @@ une frappe centrée : 25 % = 3 m/s, 50 % = 6 m/s, 100 % = 12 m/s.
 Le minimum de 1 % conserve les tirs très doux. Les pourcentages du laboratoire
 ont été recalés pour conserver leurs vitesses physiques de référence.
 
-Entrer en vue première personne capture et masque le pointeur : les mouvements
-relatifs pilotent la direction et la hauteur sans buter sur les bords de l’écran.
-Un clic gauche libère la souris et fige la visée pour régler le spin, la puissance
-et les autres commandes. Cliquer sur la table ou REPRENDRE LA VISÉE recapture
-la souris. Échap la libère aussi. Les tirs, le placement de la blanche et les
-fenêtres de décision libèrent automatiquement le pointeur ; après un coup,
-cliquer à nouveau pour reprendre la visée. Le clic droit conserve la précision
-fine. La capture nécessite l’autorisation du navigateur et un geste utilisateur.
+La touche V et le bouton Changer de vue laissent la souris libre. En première
+personne, cliquez sur la table ou sur Reprendre la visée pour capturer le pointeur.
+Les mouvements relatifs pilotent la direction et la hauteur sans buter sur les
+bords de l’écran. Le clic droit conserve la précision fine. Échap libère la
+souris et ouvre la pause. La capture nécessite l’autorisation du navigateur.
 
 Après un tir joué en première personne, la caméra attend 0,45 seconde puis
 recule et pivote vers la vue de dessus en 0,5 seconde. Elle reste ensuite en
@@ -149,7 +146,7 @@ ne déclenchent pas cette animation. Les réglages de la vue joueur sont conserv
 
 Le bouton MODE : GESTE SOURIS / MODE : JAUGE se trouve dans le bloc Puissance.
 Le geste souris est sélectionné par défaut en 3D ; le mode 2D utilise la jauge.
-Pour utiliser le geste, cliquer VISER À LA SOURIS ou passer en première personne.
+Pour activer la visée, cliquez sur VISER À LA SOURIS ou, en première personne, sur la table.
 
 1. Viser avec la souris capturée, puis clic gauche pour figer la direction et
    la hauteur et passer au mouvement de queue.
@@ -641,3 +638,7 @@ Le son F02 de la queue baisse d’environ 18 dB à 5 % de puissance et de 13 dB 
 ## v1.08 — Son des poches
 
 Chaque empochage confirmé joue P06 une seule fois. Le volume passe progressivement de 15 % à 100 % du niveau maximal de P06 entre 0 et 6 m/s, puis reste au maximum. La vitesse horizontale est mesurée à l’entrée de la poche, avant l’amortissement. La hauteur du son reste fixe. Le panier ne déclenche aucun son supplémentaire.
+
+## v1.09 — Caméra et plein écran
+
+La table occupe toute la fenêtre dès le lancement. F active ou quitte le plein écran natif si le navigateur le permet. Changer de vue avec V ou le bouton de caméra ne demande ni plein écran ni capture de la souris. Le bouton Viser à la souris permet toujours de passer directement en visée. Le navigateur peut afficher son propre avertissement lors de l’activation du plein écran ou de la capture.

@@ -30,7 +30,7 @@ import {newEightBallMatch,adjudicateEightBall,resolveEightBallDecision,
 import {predictTrajectory} from './trajectory.js?v=1.05';
 import {runCalibration, signedDeviation, calibrationToCSV} from './calibration.js?v=1.05';
 import {panCameraTarget,zoomCamera,isCameraSettingsShortcut} from './camera-controls.js?v=0.88';
-import {isFullscreenShortcut,toggleSceneFullscreen,requestSceneFullscreen} from './fullscreen.js?v=0.88';
+import {isFullscreenShortcut,toggleSceneFullscreen,syncSceneFullscreen} from './fullscreen.js?v=1.09';
 import {baskets,BASKET_TOP,BASKET_BOTTOM,createPocketFall,advancePocketFall,pocketLight}
   from './pocket-fall.js?v=1.05';
 import {
@@ -935,7 +935,6 @@ function showMatchSetup() {
 
 function startMatch() {
   void impactAudio.unlock();
-  void requestSceneFullscreen(el.gameCanvas.closest('.scene-frame'),document).then(()=>requestAnimationFrame(resize));
   if(shotActive)return;
   const mode=document.querySelector('input[name=gameMode]:checked')?.value;
   sessionSettings={mode,callPocket:el.requireCall.checked,breaker:el.breakerSelect.value};
@@ -1887,7 +1886,8 @@ function toggleCamera() {
   if(training?.editing||placementMode||needsCuePlacement||placementPointer){forcePlacementCamera();return;}
   const modes=['perspective','overhead','first-person'];
   setCameraView(modes[(modes.indexOf(cameraMode)+1)%modes.length]);
-  if(cameraMode==='first-person')captureAimMouse();
+  // Changing the view alone must not trigger the browser's pointer-lock prompt.
+  el.gameCanvas.focus({preventScroll:true});
 }
 
 function setCameraView(mode) {
@@ -2510,9 +2510,12 @@ function bindControls() {
     updateVisuals();
   });
   el.audioToggle.addEventListener('click',()=>{soundEnabled=!soundEnabled;impactAudio.setMuted(!soundEnabled);if(soundEnabled)void impactAudio.unlock();el.audioLabel.textContent=soundEnabled?'ON':'OFF';});
-  document.addEventListener('fullscreenchange',()=>requestAnimationFrame(resize));
+  const stage=el.gameCanvas.closest('.scene-frame');
+  document.addEventListener('fullscreenchange',()=>{
+    syncSceneFullscreen(stage,document);
+    requestAnimationFrame(resize);
+  });
   window.addEventListener('keydown',e=>{
-    const stage=el.gameCanvas.closest('.scene-frame');
     if(e.key==='Escape'){
       if(e.repeat)return;
       e.preventDefault();
@@ -2541,7 +2544,7 @@ function bindControls() {
       e.target instanceof HTMLButtonElement||e.target?.isContentEditable)return;
     if(e.key.toLowerCase()==='s'){if(!e.repeat){e.preventDefault();toggleSpinSelection();}return;}
     if(e.code==='Space'){e.preventDefault();shoot();}
-    if(e.key.toLowerCase()==='v')toggleCamera();
+    if(e.key.toLowerCase()==='v'&&!e.repeat)toggleCamera();
     if(e.key.toLowerCase()==='h'){el.aimAssist.checked=!el.aimAssist.checked;updateVisuals();}
   });
 }

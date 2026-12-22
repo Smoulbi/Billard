@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {isFullscreenShortcut,toggleSceneFullscreen,requestSceneFullscreen,IMMERSIVE_CLASS} from '../dist/fullscreen.js';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {syncSceneFullscreen,isFullscreenShortcut,toggleSceneFullscreen,requestSceneFullscreen,IMMERSIVE_CLASS} from '../dist/fullscreen.js';
 
 const stageWithClassList=()=>{
   const classes=new Set();
@@ -47,7 +49,7 @@ test('fullscreen fallback is reversible when embedded browser denies permission'
 });
 
 
-test('starting a game keeps viewport fallback on repeated denied fullscreen requests',async()=>{
+test('repeated denied fullscreen requests keep the viewport fallback',async()=>{
   const stage={...stageWithClassList(),requestFullscreen(){return Promise.reject(new Error('denied'));}};
   const doc={fullscreenElement:null};
   const options={keyboard:{lock:async()=>{}}};
@@ -79,4 +81,34 @@ test('F during a pending native request does not allow a late result to re-enter
   const pending=requestSceneFullscreen(stage,doc,{keyboard:{lock:async()=>assert.fail('must not lock after F')}});
   await toggleSceneFullscreen(stage,doc);finish();await pending;
   assert.equal(doc.fullscreenElement,null);assert.equal(stage.classList.contains(IMMERSIVE_CLASS),false);
+});
+
+test('browser fullscreen exit restores the viewport and F enters again on the first press',async()=>{
+  const doc={fullscreenElement:null};
+  const stage={...stageWithClassList(),async requestFullscreen(){doc.fullscreenElement=stage;}};
+  let unlocks=0;
+  const keyboard={lock:async()=>{},unlock:()=>unlocks++};
+  await toggleSceneFullscreen(stage,doc,{keyboard});
+  syncSceneFullscreen(stage,doc);
+  assert.equal(unlocks,0);
+  doc.fullscreenElement=null;
+  syncSceneFullscreen(stage,doc);
+  assert.equal(unlocks,1);
+  assert.ok(!stage.classList.contains(IMMERSIVE_CLASS));
+  await toggleSceneFullscreen(stage,doc,{keyboard});
+  assert.equal(doc.fullscreenElement,stage);
+});
+
+test('cycling views leaves pointer capture to an explicit aim action',()=>{
+  const game=readFileSync(new URL('../dist/game.js',import.meta.url),'utf8');
+  const noop=()=>{};
+  const ctx={gamePaused:false,replayPlayback:null,training:null,placementMode:false,needsCuePlacement:false,
+    placementPointer:null,fallbackCtx:null,cameraMode:'perspective',orbit:{},firstPerson:{},
+    el:{cameraName:{},gameCanvas:{focus:noop}},releaseAimMouse:noop,updateCamera:noop,updateVisuals:noop,
+    captureAimMouse:()=>assert.fail('view change requested pointer lock')};
+  const toggle=runInNewContext(game.slice(game.indexOf('function toggleCamera()'),game.indexOf('function updateAimAt('))+';toggleCamera',ctx);
+  for(const name of ['overhead','first-person','perspective']){
+    toggle();
+    assert.equal(ctx.cameraMode,name);
+  }
 });
